@@ -104,6 +104,7 @@
 
         <a-entity obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-2 2 -5.9" rotation="0 0 0"
             scale="4 4 4"></a-entity>
+        <a-box id="painting-background" position="-2 2 -5.87" width="2.5" height="2.5" depth="0.01" color="#ffffff"></a-box>
         <a-image id="painting" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png" position="-2 2 -5.85"
             width="2" height="2"></a-image>
 
@@ -118,9 +119,9 @@
                     position="0 0.35 0.037" class="clickable" scale="0.151 0.201 0.201" wrap-count="12"></a-text>
                 <a-image id="monitor-screen" position="0 0.34 0.036" width="0.375" height="0.375"
                     class="clickable"></a-image>
-                <a-image id="monitor-logo" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png"
+                <a-image src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png"
                     position="0 0.35 -0.09" rotation="0 180 0" width="0.1" height="0.18"></a-image>
-                <a-circle position="0 0.35 -0.089" radius="0.1" rotation="0 180 0" color="#ffffff"></a-circle>
+                <a-circle id="monitor-logo" position="0 0.35 -0.089" radius="0.1" rotation="0 180 0" color="#ffffff"></a-circle>
             </a-entity>
             <a-entity obj-model="obj: #keyboard-obj; mtl: #keyboard-mtl" position="0 0.95 0.2" rotation="0 0 0"
                 scale="1 1 1"></a-entity>
@@ -176,7 +177,8 @@
             animation__zoomout="property: position; to: 0 0 -2.2; dur: 1500; easing: easeOutQuad; startEvents: start-zoom-out"
             animation__zoomin="property: position; to: 0 -0.3 -2.9; dur: 1000; easing: easeOutQuad; startEvents: start-zoom-in">
             <a-camera id="main-camera" look-controls="pointerLockEnabled:true">
-                <a-text id="crosshair" position="0 0 -0.2" scale="0.05 0.05 0.05" value="+" color="#000000" cursor="rayOrigin: entity; fuse: false">
+                <a-text id="crosshair" position="0 0 -0.2" scale="0.05 0.05 0.05" value="+" color="#000000"
+                    cursor="rayOrigin: entity; fuse: false">
                 </a-text>
             </a-camera>
         </a-entity>
@@ -198,6 +200,14 @@
                     window.location.href = (new URLSearchParams(window.location.search)).get("return") || "/index.html";
                 }, { once: true });
             }
+        }
+
+        function setLogoBackgroundColor(color) {
+            const logo = document.getElementById("monitor-logo");
+            if (logo) logo.setAttribute("color", color);
+            const painting = document.getElementById("painting-background");
+            if (painting) painting.setAttribute("color", color);
+            return 1;
         }
 
         const sceneEl = document.querySelector("a-scene");
@@ -258,6 +268,7 @@
             sceneEl.addEventListener("loaded", () => {
                 const cam = document.getElementById("main-camera");
                 if (cam) cam.addEventListener("click", onSceneClick);
+                setLogoBackgroundColor(localStorage.getItem("backgroundColor") || "#ffffff");
             });
         }
 

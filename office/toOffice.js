@@ -20,6 +20,7 @@ async function takeAndStoreScreenshot() {
 
 
 async function toOffice() {
+    localStorage.setItem("backgroundColor", getComputedStyle(document.body).backgroundColor);
     await takeAndStoreScreenshot();
     document.body.style.opacity = 0;
     setTimeout(() => {
