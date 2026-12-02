@@ -22,8 +22,7 @@
 
 <body>
 
-    <a-scene renderer="antialias:true; colorManagement:true" background="color: #e8e4dc" tabindex="0"
-        style="outline: none;" room-textures>
+    <a-scene renderer="antialias:true; colorManagement:true" tabindex="0" style="outline: none;" room-textures>
 
         <a-assets>
             <a-asset-item id="desk-obj"
@@ -88,23 +87,22 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Painting.mtl"></a-asset-item>
         </a-assets>
 
-        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"
-            color="#dddddd"></a-box>
-        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"
-            color="#dddddd"></a-box>
+        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"></a-box>
+        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"></a-box>
 
-        <a-box id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#d4c5b9"></a-box>
-        <a-box id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0" width="6" height="4" depth="0.1"
-            color="#d4c5b9"></a-box>
-        <a-box id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
-            color="#d4c5b9"></a-box>
-        <a-box id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
-            color="#d4c5b9"></a-box>
-        <a-box id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#d4c5b9"></a-box>
+        <a-box class="wall" id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#abafba"></a-box>
+        <a-box class="wall" id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0" width="6" height="4" depth="0.1"
+            color="#abafba"></a-box>
+        <a-box class="wall" id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
+            color="#abafba"></a-box>
+        <a-box class="wall" id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
+            color="#abafba"></a-box>
+        <a-box class="wall" id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#abafba"></a-box>
 
         <a-entity obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-2 2 -5.9" rotation="0 0 0"
             scale="4 4 4"></a-entity>
-        <a-box id="painting-background" position="-2 2 -5.87" width="2.5" height="2.5" depth="0.01" color="#ffffff"></a-box>
+        <a-box id="painting-background" position="-2 2 -5.87" width="2.5" height="2.5" depth="0.01"
+            color="#ffffff"></a-box>
         <a-image id="painting" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png" position="-2 2 -5.85"
             width="2" height="2"></a-image>
 
@@ -119,9 +117,10 @@
                     position="0 0.35 0.037" class="clickable" scale="0.151 0.201 0.201" wrap-count="12"></a-text>
                 <a-image id="monitor-screen" position="0 0.34 0.036" width="0.375" height="0.375"
                     class="clickable"></a-image>
-                <a-image src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png"
-                    position="0 0.35 -0.09" rotation="0 180 0" width="0.1" height="0.18"></a-image>
-                <a-circle id="monitor-logo" position="0 0.35 -0.089" radius="0.1" rotation="0 180 0" color="#ffffff"></a-circle>
+                <a-image src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png" position="0 0.35 -0.09"
+                    rotation="0 180 0" width="0.1" height="0.18"></a-image>
+                <a-circle id="monitor-logo" position="0 0.35 -0.089" radius="0.1" rotation="0 180 0"
+                    color="#ffffff"></a-circle>
             </a-entity>
             <a-entity obj-model="obj: #keyboard-obj; mtl: #keyboard-mtl" position="0 0.95 0.2" rotation="0 0 0"
                 scale="1 1 1"></a-entity>
@@ -164,7 +163,8 @@
             <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
         </a-entity>
 
-        <a-entity obj-model="obj: #clock-obj; mtl: #clock-mtl" position="5.93 2.5 -3" scale="1.3 1.3 1.3" rotation="0 -90 0">
+        <a-entity obj-model="obj: #clock-obj; mtl: #clock-mtl" position="5.93 2.5 -3" scale="1.3 1.3 1.3"
+            rotation="0 -90 0">
             <a-entity id="hour-hand" obj-model="obj: #clock-hands-obj; mtl: #clock-hands-mtl" position="0 0 0.01"
                 scale="1 0.5 1"></a-entity>
             <a-entity id="minute-hand" obj-model="obj: #clock-hands-obj; mtl: #clock-hands-mtl" position="0 0 0.01"
@@ -316,9 +316,9 @@
                 this.el.addEventListener("loaded", function () {
                     const T = window.THREE || (window.AFRAME && window.AFRAME.THREE);
                     if (!T) return;
-                    const wallTex = makeGridTexture("#d4c5b9", "rgba(0,0,0,0.12)", 12);
-                    const ceilingTex = makeGridTexture("#c4b9ad", "rgba(0,0,0,0.14)", 10);
-                    const floorTex = makeGridTexture("#30343F", "rgba(0,0,0,0.18)", 2);
+                    const wallTex = makeGridTexture("#abafba", "rgba(0,0,0,0.12)", 12);
+                    const ceilingTex = makeGridTexture("#abafba", "rgba(0,0,0,0.14)", 10);
+                    const floorTex = makeGridTexture("#0f0f0f", "rgba(0,0,0,0.18)", 2);
                     ["wall-back", "wall-left", "wall-right", "wall-front"].forEach(function (id) {
                         const el = document.getElementById(id);
                         if (el) applyTextureToEntity(el, wallTex);
