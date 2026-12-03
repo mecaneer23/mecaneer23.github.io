@@ -85,6 +85,18 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Painting_FullUV.obj"></a-asset-item>
             <a-asset-item id="painting-mtl"
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Painting.mtl"></a-asset-item>
+            <a-asset-item id="window-frame-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/WindowFrame.obj"></a-asset-item>
+            <a-asset-item id="window-frame-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/WindowFrame.mtl"></a-asset-item>
+            <a-asset-item id="ac-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_A.obj"></a-asset-item>
+            <a-asset-item id="ac-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_A.mtl"></a-asset-item>
+            <a-asset-item id="ac-louver-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_B.obj"></a-asset-item>
+            <a-asset-item id="ac-louver-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_B.mtl"></a-asset-item>
         </a-assets>
 
         <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"></a-box>
@@ -99,12 +111,45 @@
             color="#abafba"></a-box>
         <a-box class="wall" id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#abafba"></a-box>
 
-        <a-entity obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-2 2 -5.9" rotation="0 0 0"
+        <a-entity light="type: ambient; color: #ffffff; intensity: 0.6"></a-entity>
+        <a-entity class="ceiling-light" position="-3 3.6 -3">
+            <a-box width="1.24" height="0.06" depth="0.64" position="0 -0.03 0" color="#d6d6d6"></a-box>
+            <a-plane width="1.16" height="0.56" position="0 -0.061 0" rotation="90 0 0"
+                material="shader: flat; color: #fff9ee"></a-plane>
+            <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
+            <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
+            <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
+            <a-entity light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+                position="0 -0.07 0" rotation="-90 0 0"></a-entity>
+        </a-entity>
+        <a-entity class="ceiling-light" position="3 3.6 -3">
+            <a-box width="1.24" height="0.06" depth="0.64" position="0 -0.03 0" color="#d6d6d6"></a-box>
+            <a-plane width="1.16" height="0.56" position="0 -0.061 0" rotation="90 0 0"
+                material="shader: flat; color: #fff9ee"></a-plane>
+            <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
+            <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
+            <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
+            <a-entity light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+                position="0 -0.07 0" rotation="-90 0 0"></a-entity>
+        </a-entity>
+
+        <a-entity id="painting-frame" obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-2 2 -5.9" rotation="0 0 0"
             scale="4 4 4"></a-entity>
         <a-box id="painting-background" position="-2 2 -5.87" width="2.5" height="2.5" depth="0.01"
             color="#ffffff"></a-box>
         <a-image id="painting" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png" position="-2 2 -5.85"
             width="2" height="2"></a-image>
+
+        <a-entity id="window" position="-5.93 1.6 -3" rotation="0 90 0">
+            <a-plane id="window-view" width="2.8" height="1.6" color="#9ec9e8"
+                material="shader: flat"></a-plane>
+            <a-entity obj-model="obj: #window-frame-obj; mtl: #window-frame-mtl"></a-entity>
+            <a-entity id="air-conditioner" obj-model="obj: #ac-obj; mtl: #ac-mtl" position="0 1.865 0.17">
+                <a-entity obj-model="obj: #ac-louver-obj; mtl: #ac-louver-mtl" position="0 -0.064 0.1615"></a-entity>
+            </a-entity>
+            <a-text value="(c) Mapbox (c) OpenStreetMap" align="right" color="#ffffff" width="0.5"
+                position="1.38 -0.76 0.01" opacity="0.6"></a-text>
+        </a-entity>
 
 
         <a-entity id="desk" obj-model="obj: #desk-obj; mtl: #desk-mtl" position="0 -0.3 -3" rotation="0 0 0"
@@ -185,7 +230,19 @@
 
     </a-scene>
 
+    <iframe id="window-renderer" allow="geolocation" aria-hidden="true" tabindex="-1"
+        style="position: fixed; left: 0; top: 0; width: 1400px; height: 800px; border: 0; z-index: -1; pointer-events: none; opacity: 0;"></iframe>
+
     <script>
+        document.getElementById("window-renderer").src =
+            "window-view.html?capture" + (window.location.search ? "&" + window.location.search.slice(1) : "");
+
+        window.addEventListener("message", (e) => {
+            if (e.origin !== window.location.origin || e.data?.type !== "window-view") return;
+            const view = document.getElementById("window-view");
+            if (view) view.setAttribute("material", { shader: "flat", src: e.data.image, color: "#ffffff" });
+        });
+
         const ROOM_BOUNDS = { minX: -5.94, maxX: 5.94, minZ: -5.94, maxZ: -0.05 };
 
         function returnToPage() {

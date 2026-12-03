@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Window</title>
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no">
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.36.0/mapbox-gl.css" rel="stylesheet">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.36.0/mapbox-gl.js"></script>
+    <style>
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #map {
+            position: absolute;
+            inset: 0;
+            visibility: hidden; /* shown once the camera is at the user's location, so the zoomed-out globe never flashes */
+        }
+
+        /* hide map chrome so it reads as a view, not a map */
+        .mapboxgl-ctrl-bottom-left,
+        .mapboxgl-ctrl-bottom-right {
+            opacity: 0.35;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="map"></div>
+    <script>
+        // Optional overrides for testing: ?lat=40.7&lng=-74&preset=night&bearing=90&pitch=85&height=1.7&nosnap
+        // ?capture: render once, then post a still image to the parent page (used by index.html's window)
+        const params = new URLSearchParams(window.location.search);
+        const CAPTURE = params.has('capture');
+        const FALLBACK = { lat: 40.758, lng: -73.9855 }; // used if geolocation is unavailable/denied
+
+        // ---- Sun position (low-precision solar ephemeris, good to ~1°) ----
+        const rad = Math.PI / 180;
+        function sunPosition(date, lat, lng) {
+            const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
+            const g = (357.529 + 0.98560028 * d) * rad;    // mean anomaly
+            const q = 280.459 + 0.98564736 * d;            // mean longitude
+            const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+            const e = (23.439 - 0.00000036 * d) * rad;     // obliquity
+            const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+            const dec = Math.asin(Math.sin(e) * Math.sin(L));
+            const gmst = (18.697374558 + 24.06570982441908 * d) * 15; // degrees
+            let H = ((gmst + lng) * rad - ra) % (2 * Math.PI);           // hour angle
+            if (H > Math.PI) H -= 2 * Math.PI;
+            if (H < -Math.PI) H += 2 * Math.PI;
+            const phi = lat * rad;
+            const altitude = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
+            const azimuth = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)) + Math.PI;
+            return { altitude: altitude / rad, azimuth: azimuth / rad, morning: H < 0 };
+        }
+
+        // Map the sun's elevation onto Mapbox Standard's light presets
+        function lightPresetFor(date, lat, lng) {
+            const { altitude, morning } = sunPosition(date, lat, lng);
+            if (altitude < -6) return 'night';           // past civil twilight
+            if (altitude < -0.833) return morning ? 'dawn' : 'dusk'; // civil twilight: between sunset and full dark
+            return 'day';
+        }
+
+        // ---- Map ----
+        const map = new mapboxgl.Map({
+            accessToken: 'pk.eyJ1IjoibWVjYW5lZXIyMyIsImEiOiJjbXg4MTBmeXcwNHNjMzBxM2cwa3ZwcGV2In0.FGfZfJAdZWoNgtD0xmONmA',
+            container: 'map',
+            style: 'mapbox://styles/mapbox/standard',
+            config: {
+                basemap: {
+                    lightPreset: lightPresetFor(new Date(), FALLBACK.lat, FALLBACK.lng),
+                    show3dObjects: true,
+                    showPointOfInterestLabels: false,
+                    showTransitLabels: false,
+                    showPlaceLabels: false,
+                    showRoadLabels: false
+                }
+            },
+            center: [FALLBACK.lng, FALLBACK.lat],
+            zoom: 1,
+            pitch: 0,
+            maxPitch: 85,
+            interactive: false,       // it's a window, not a map
+            attributionControl: true,
+            preserveDrawingBuffer: CAPTURE // needed to read the canvas back as an image
+        });
+
+        let here = null;
+        let positioned = false;
+        let lastPreset = null;
+        let styleReady = false; // isStyleLoaded() is false while tiles load, so track style.load ourselves
+
+        function applyTimeOfDay() {
+            const loc = here || FALLBACK;
+            const now = new Date();
+            const sun = sunPosition(now, loc.lat, loc.lng);
+            const computed = lightPresetFor(now, loc.lat, loc.lng);
+            const preset = params.get('preset') || computed;
+            if (styleReady) map.setConfigProperty('basemap', 'lightPreset', preset);
+            if (CAPTURE && positioned && preset !== lastPreset) sendStill(); // light changed: refresh the still
+            lastPreset = preset;
+            console.log(
+                `[window] ${now.toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone}) | ` +
+                `location ${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}${here ? '' : ' (fallback)'} | ` +
+                `sun altitude ${sun.altitude.toFixed(1)}°, azimuth ${sun.azimuth.toFixed(1)}° | ` +
+                `lightPreset: ${preset}${params.has('preset') ? ` (overridden; computed ${computed})` : ''}` +
+                `${styleReady ? '' : ' (style not ready, not applied)'}`
+            );
+        }
+
+        const EYE_HEIGHT = Number(params.get('height')) || 1.7; // metres above the ground
+        const STREET_CLASSES = ['street', 'street_limited', 'primary', 'secondary', 'tertiary', 'trunk', 'service'];
+
+        const MAX_SNAP_DISTANCE = 200; // metres
+
+        // An invisible layer on the Streets tileset, so road geometry is loaded and can be read back
+        function addRoadSource() {
+            if (map.getSource('window-roads')) return;
+            map.addSource('window-roads', { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' });
+            map.addLayer({
+                id: 'window-roads',
+                type: 'line',
+                source: 'window-roads',
+                'source-layer': 'road',
+                paint: { 'line-opacity': 0 }
+            });
+        }
+
+        // Wait until the map has finished loading what's in view (with a timeout so we never hang)
+        function whenIdle(ms = 6000) {
+            return new Promise((resolve) => {
+                const timer = setTimeout(resolve, ms);
+                map.once('idle', () => { clearTimeout(timer); resolve(); });
+            });
+        }
+
+        const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+        // The user's position is usually inside a building, so step out onto the nearest street
+        // and work out which way that street runs
+        function nearestStreet(lat, lng) {
+            // Local flat projection in metres around the user — plenty accurate over a few hundred metres
+            const mPerDegLat = 111320, mPerDegLng = 111320 * Math.cos(lat * rad);
+            const toXY = ([x, y]) => [(x - lng) * mPerDegLng, (y - lat) * mPerDegLat];
+
+            let best = null;
+            const features = map.querySourceFeatures('window-roads', { sourceLayer: 'road' });
+            for (const f of features) {
+                const { class: cls, structure } = f.properties;
+                if (!STREET_CLASSES.includes(cls) || structure === 'tunnel') continue;
+                const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates]
+                    : f.geometry.type === 'MultiLineString' ? f.geometry.coordinates : [];
+                for (const line of lines) {
+                    for (let i = 1; i < line.length; i++) {
+                        const [ax, ay] = toXY(line[i - 1]), [bx, by] = toXY(line[i]);
+                        const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+                        if (!len2) continue;
+                        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)); // closest point to origin (the user)
+                        const px = ax + t * dx, py = ay + t * dy;
+                        const distance = Math.hypot(px, py);
+                        if (distance > MAX_SNAP_DISTANCE || (best && distance >= best.distance)) continue;
+                        best = {
+                            lng: lng + px / mPerDegLng,
+                            lat: lat + py / mPerDegLat,
+                            distance,
+                            roadBearing: (Math.atan2(dx, dy) / rad + 360) % 360, // compass bearing of the segment
+                            name: f.properties.name
+                        };
+                    }
+                }
+            }
+            return best;
+        }
+
+        async function lookOutside(lat, lng) {
+            here = { lat, lng };
+            applyTimeOfDay();
+
+            // Away from the sun is the nicest-lit direction; used as the tiebreak between the street's two directions
+            const awayFromSun = (sunPosition(new Date(), lat, lng).azimuth + 180) % 360;
+
+            let street = null;
+            if (!params.has('nosnap')) {
+                // Load the area around the user (while still hidden) so the road tiles are available
+                addRoadSource();
+                map.jumpTo({ center: [lng, lat], zoom: 16, pitch: 0, bearing: 0 });
+                await whenIdle();
+                street = nearestStreet(lat, lng);
+            }
+            const eye = street || here;
+
+            // Look down the street, in whichever of its two directions is closer to facing away from the sun
+            let bearing = awayFromSun;
+            if (street) {
+                const reverse = (street.roadBearing + 180) % 360;
+                bearing = angleDiff(street.roadBearing, awayFromSun) <= angleDiff(reverse, awayFromSun) ? street.roadBearing : reverse;
+            }
+            if (params.has('bearing')) bearing = Number(params.get('bearing'));
+
+            console.log(street
+                ? `[window] standing on ${street.name || 'unnamed street'}, ${street.distance.toFixed(0)} m from you, looking ${bearing.toFixed(0)}°`
+                : `[window] no street found nearby, standing at your exact location, looking ${bearing.toFixed(0)}°`);
+
+            // Free camera: put the eye at head height on the street and look out along the horizon
+            const camera = map.getFreeCameraOptions();
+            camera.position = mapboxgl.MercatorCoordinate.fromLngLat([eye.lng, eye.lat], EYE_HEIGHT);
+            camera.setPitchBearing(Number(params.get('pitch')) || 85, bearing);
+            map.setFreeCameraOptions(camera);
+            document.getElementById('map').style.visibility = 'visible';
+            positioned = true;
+            if (CAPTURE) sendStill();
+        }
+
+        // Once everything in view has rendered, hand a snapshot of the view to the embedding page
+        function sendStill() {
+            map.once('idle', () => {
+                const image = map.getCanvas().toDataURL('image/jpeg', 0.9);
+                window.parent.postMessage({ type: 'window-view', image }, window.location.origin);
+                console.log('[window] still image sent to parent page');
+            });
+            map.triggerRepaint();
+        }
+
+        function locate() {
+            if (params.has('lat') && params.has('lng')) {
+                return lookOutside(Number(params.get('lat')), Number(params.get('lng')));
+            }
+            if (!('geolocation' in navigator)) {
+                console.error('Geolocation is not supported by this browser.');
+                return lookOutside(FALLBACK.lat, FALLBACK.lng);
+            }
+            navigator.geolocation.getCurrentPosition(
+                ({ coords }) => lookOutside(coords.latitude, coords.longitude),
+                (error) => {
+                    console.error('Error getting location:', error.message);
+                    lookOutside(FALLBACK.lat, FALLBACK.lng);
+                },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 600000 }
+            );
+        }
+
+        map.on('style.load', () => {
+            styleReady = true;
+            locate();
+            applyTimeOfDay();
+        });
+
+        // Keep the light in sync with the real clock
+        setInterval(applyTimeOfDay, 60 * 1000);
+    </script>
+
+</body>
+
+</html>
