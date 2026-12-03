@@ -103,8 +103,13 @@
         <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"></a-box>
 
         <a-box class="wall" id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#abafba"></a-box>
-        <a-box class="wall" id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0" width="6" height="4" depth="0.1"
-            color="#abafba"></a-box>
+        <!-- Left wall, built in four pieces around the window opening (opening: x -1.4..1.4, y -0.8..0.8) -->
+        <a-entity id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0">
+            <a-box class="wall-piece" position="-2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" position="2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" position="0 -1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" position="0 1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
+        </a-entity>
         <a-box class="wall" id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
             color="#abafba"></a-box>
         <a-box class="wall" id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
@@ -141,14 +146,16 @@
             width="2" height="2"></a-image>
 
         <a-entity id="window" position="-5.93 1.6 -3" rotation="0 90 0">
-            <a-plane id="window-view" width="2.8" height="1.6" color="#9ec9e8"
-                material="shader: flat"></a-plane>
+            <a-plane id="window-glass" width="2.8" height="1.6"
+                material="shader: flat; color: #e8f3ff; transparent: true; opacity: 0.08; depthWrite: false"></a-plane>
+            <!-- The street outside: a still from window-view.html, projected onto a distant dome -->
+            <a-entity id="window-backdrop" window-backdrop></a-entity>
             <a-entity obj-model="obj: #window-frame-obj; mtl: #window-frame-mtl"></a-entity>
+            <!-- Closed until the street view is ready, then they tilt open and pull up -->
+            <a-entity id="window-blinds" window-blinds position="0 0 0.1"></a-entity>
             <a-entity id="air-conditioner" obj-model="obj: #ac-obj; mtl: #ac-mtl" position="0 1.865 0.17">
                 <a-entity obj-model="obj: #ac-louver-obj; mtl: #ac-louver-mtl" position="0 -0.064 0.1615"></a-entity>
             </a-entity>
-            <a-text value="(c) Mapbox (c) OpenStreetMap" align="right" color="#ffffff" width="0.5"
-                position="1.38 -0.76 0.01" opacity="0.6"></a-text>
         </a-entity>
 
 
@@ -231,16 +238,271 @@
     </a-scene>
 
     <iframe id="window-renderer" allow="geolocation" aria-hidden="true" tabindex="-1"
-        style="position: fixed; left: 0; top: 0; width: 1400px; height: 800px; border: 0; z-index: -1; pointer-events: none; opacity: 0;"></iframe>
+        style="position: fixed; left: 0; top: 0; width: 3000px; height: 1000px; border: 0; z-index: -1; pointer-events: none; opacity: 0;"></iframe>
 
     <script>
         document.getElementById("window-renderer").src =
             "window-view.html?capture" + (window.location.search ? "&" + window.location.search.slice(1) : "");
 
-        window.addEventListener("message", (e) => {
-            if (e.origin !== window.location.origin || e.data?.type !== "window-view") return;
-            const view = document.getElementById("window-view");
-            if (view) view.setAttribute("material", { shader: "flat", src: e.data.image, color: "#ffffff" });
+        // The view outside the window. The street still is projected onto the inside of a large dome centred on
+        // the window: each point of the dome shows the part of the image that lies in its direction from the
+        // Mapbox camera. Being far away, it behaves like real distant scenery, so it holds up from any spot in
+        // the room (even right against the window); the frame and wall give the parallax as you move.
+        const MAX_VIEWS = 4; // street stills the window backdrop can blend
+
+        // Most common colour (in linear light) of a horizontal band of an image, given as fractions of its height:
+        // the sky along the top edge rather than an average muddied by the tops of buildings
+        function commonColour(image, from, to) {
+            const canvas = document.createElement("canvas");
+            canvas.width = 256;
+            canvas.height = 8;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(image, 0, image.height * from, image.width, Math.max(1, image.height * (to - from)), 0, 0, 256, 8);
+            const data = ctx.getImageData(0, 0, 256, 8).data;
+            const bins = new Map(); // colours to 4 bits per channel -> [count, r, g, b] sums
+            for (let i = 0; i < data.length; i += 4) {
+                const key = (data[i] >> 4) << 8 | (data[i + 1] >> 4) << 4 | data[i + 2] >> 4;
+                const bin = bins.get(key) || [0, 0, 0, 0];
+                bin[0]++; bin[1] += data[i]; bin[2] += data[i + 1]; bin[3] += data[i + 2];
+                bins.set(key, bin);
+            }
+            const [n, r, g, b] = [...bins.values()].reduce((best, bin) => bin[0] > best[0] ? bin : best);
+            return new THREE.Color().setRGB(r / n / 255, g / n / 255, b / n / 255).convertSRGBToLinear();
+        }
+
+        const AC_PALETTE_UV = [0.718, 0.804]; // palette4.png texel the air conditioner's body faces sample (AirConditioner_A.obj)
+
+        // Horizontal blinds over the window: closed while the street view loads, then they tilt open and
+        // pull up into a stack under the headrail. Built in the window's frame: the glass is 2.8 x 1.6, centred.
+        AFRAME.registerComponent("window-blinds", {
+            schema: {
+                width: { default: 3.04 },  // covers the trim, so you can't see past the edges when closed
+                top: { default: 0.9 },     // just above the top trim
+                bottom: { default: -0.875 }, // resting on the sill
+                slatDepth: { default: 0.056 },
+                spacing: { default: 0.048 },
+                stackGap: { default: 0.007 }, // slat-to-slat once pulled up
+                closedTilt: { default: 84 },  // degrees from flat: slats overlap
+                tiltTime: { default: 1.2 },   // seconds
+                pause: { default: 0.35 },
+                raiseTime: { default: 2.2 }
+            },
+            init: function () {
+                const d = this.data;
+                // Placeholder until the air conditioner loads; then its own palette material (see matchAirConditioner)
+                const material = new THREE.MeshPhongMaterial({ color: "#e6e6e6" });
+                const group = new THREE.Group();
+                // Headrail
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(d.width + 0.04, 0.05, 0.07), material);
+                rail.position.set(0, d.top + 0.025, 0);
+                group.add(rail);
+                // Slats, top to bottom, then the weighted bottom rail
+                const count = Math.floor((d.top - d.bottom) / d.spacing) - 1;
+                const slatGeometry = new THREE.BoxGeometry(d.width, 0.003, d.slatDepth);
+                this.slats = [];
+                for (let i = 0; i < count; i++) {
+                    const slat = new THREE.Mesh(slatGeometry, material);
+                    slat.position.y = d.top - (i + 1) * d.spacing;
+                    group.add(slat);
+                    this.slats.push(slat);
+                }
+                this.bottomRail = new THREE.Mesh(new THREE.BoxGeometry(d.width, 0.012, d.slatDepth + 0.006), material);
+                this.bottomRail.position.y = d.bottom + 0.006;
+                group.add(this.bottomRail);
+                this.el.setObject3D("blinds", group);
+                this.group = group;
+                this.matchAirConditioner();
+
+                this.closedY = this.slats.map((slat) => slat.position.y);
+                this.railStart = this.bottomRail.position.y;
+                this.railEnd = d.top - (count + 1) * d.stackGap;
+                this.setTilt(d.closedTilt);
+                this.openedAt = null;
+                const open = () => { this.openedAt = this.el.sceneEl.time / 1000 + 0.3; }; // let the textures upload first
+                this.el.parentNode.addEventListener("window-view-ready", open, { once: true });
+            },
+            // Same palette4.png material as the air conditioner, with every face sampling the texel its body uses
+            matchAirConditioner: function () {
+                const ac = document.getElementById("air-conditioner");
+                const apply = () => {
+                    let acMaterial = null;
+                    ac.getObject3D("mesh")?.traverse((o) => { if (o.isMesh && !acMaterial) acMaterial = o.material; });
+                    if (!acMaterial) return; // e.g. the louver (a child) loaded first: wait for the body
+                    ac.removeEventListener("model-loaded", apply);
+                    const geometries = new Set();
+                    this.group.traverse((o) => {
+                        if (!o.isMesh) return;
+                        o.material = acMaterial;
+                        geometries.add(o.geometry);
+                    });
+                    for (const geometry of geometries) {
+                        const uv = geometry.attributes.uv;
+                        for (let i = 0; i < uv.count; i++) uv.setXY(i, AC_PALETTE_UV[0], AC_PALETTE_UV[1]);
+                        uv.needsUpdate = true;
+                    }
+                };
+                ac.addEventListener("model-loaded", apply);
+                apply();
+            },
+            setTilt: function (degrees) {
+                const angle = degrees * Math.PI / 180;
+                for (const slat of this.slats) slat.rotation.x = angle;
+            },
+            tick: function (time) {
+                if (this.openedAt === null) return;
+                const d = this.data, t = time / 1000 - this.openedAt;
+                if (t < 0) return;
+                const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+                this.setTilt(d.closedTilt * (1 - ease(Math.min(t / d.tiltTime, 1))));
+                // Raise: the bottom rail climbs, gathering each slat as it reaches it
+                const raise = ease(Math.min(Math.max((t - d.tiltTime - d.pause) / d.raiseTime, 0), 1));
+                const railY = this.railStart + (this.railEnd - this.railStart) * raise;
+                this.bottomRail.position.y = railY;
+                const count = this.slats.length;
+                this.slats.forEach((slat, i) => {
+                    slat.position.y = Math.max(this.closedY[i], railY + (count - i) * d.stackGap);
+                });
+                if (raise >= 1) this.openedAt = null; // done
+            }
+        });
+
+        AFRAME.registerComponent("window-backdrop", {
+            schema: {
+                radius: { default: 60 },     // metres
+                eyeHeight: { default: 1.3 }, // world y of standing eye height: the street's horizon lines up here
+                windowY: { default: 1.6 }    // world y of the window centre
+            },
+            init: function () {
+                const d = this.data;
+                const geometry = new THREE.SphereGeometry(d.radius, 96, 48, Math.PI, Math.PI, 0, Math.PI);
+                const uniforms = {
+                    halfSize: { value: new THREE.Vector2(1, 1) }, // tan of half the field of view, across and up
+                    sky: { value: new THREE.Color("#9ec9e8") },   // until the stills arrive
+                    ground: { value: new THREE.Color("#6f7378") }
+                };
+                for (let i = 0; i < MAX_VIEWS; i++) {
+                    uniforms["view" + i] = { value: null };
+                    uniforms["basis" + i] = { value: new THREE.Matrix3() }; // rows: right, up, forward
+                    uniforms["used" + i] = { value: 0 };
+                }
+                this.uniforms = uniforms;
+                const viewCode = (i) => `
+                    if (used${i} > 0.5) {
+                        vec3 p = basis${i} * dir; // x right, y up, z forward
+                        if (p.z > 0.01) {
+                            vec2 xy = p.xy / p.z / halfSize; // -1..1 inside the image
+                            float w = smoothstep(0.0, 0.2, 1.0 - max(abs(xy.x), abs(xy.y)));
+                            colour += w * texture2D(view${i}, xy * 0.5 + 0.5).rgb;
+                            weight += w;
+                        }
+                    }`;
+                const material = new THREE.ShaderMaterial({
+                    uniforms,
+                    side: THREE.BackSide,
+                    vertexShader: `
+                        varying vec3 vDir;
+                        void main() {
+                            vDir = position;
+                            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                        }`,
+                    fragmentShader: `
+                        uniform vec2 halfSize;
+                        uniform vec3 sky, ground;
+                        ${Array.from({ length: MAX_VIEWS }, (_, i) =>
+                            `uniform sampler2D view${i}; uniform mat3 basis${i}; uniform float used${i};`).join("\n")}
+                        varying vec3 vDir;
+                        void main() {
+                            vec3 dir = normalize(vDir);
+                            vec3 colour = vec3(0.0);
+                            float weight = 0.0;
+                            ${Array.from({ length: MAX_VIEWS }, (_, i) => viewCode(i)).join("\n")}
+                            vec3 fill = dir.y > 0.0 ? sky : ground;
+                            gl_FragColor = vec4(weight > 0.0 ? mix(fill, colour / weight, min(weight, 1.0)) : fill, 1.0);
+                            #include <encodings_fragment>
+                        }`
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(0, d.eyeHeight - d.windowY, 0);
+                this.el.setObject3D("mesh", mesh);
+                this.addAttribution(mesh.position);
+
+                this.onMessage = async (e) => {
+                    if (e.origin !== window.location.origin || e.data?.type !== "window-view") return;
+                    const { views, fov, aspect } = e.data;
+                    const images = await Promise.all(views.slice(0, MAX_VIEWS).map((view) => new Promise((resolve, reject) => {
+                        const image = new Image();
+                        image.onload = () => resolve(image);
+                        image.onerror = reject;
+                        image.src = view.image;
+                    })));
+                    const halfH = Math.tan(fov / 2 * Math.PI / 180);
+                    uniforms.halfSize.value.set(halfH * aspect, halfH);
+                    for (let i = 0; i < MAX_VIEWS; i++) {
+                        const old = uniforms["view" + i].value;
+                        if (old) old.dispose();
+                        uniforms["view" + i].value = null;
+                        uniforms["used" + i].value = 0;
+                    }
+                    images.forEach((image, i) => {
+                        const texture = new THREE.Texture(image);
+                        texture.encoding = THREE.sRGBEncoding;
+                        texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+                        texture.needsUpdate = true;
+                        uniforms["view" + i].value = texture;
+                        uniforms["basis" + i].value.copy(this.basisFor(views[i].bearing, views[i].pitch));
+                        uniforms["used" + i].value = 1;
+                    });
+                    uniforms.sky.value.copy(commonColour(images[0], 0, 0.03));
+                    uniforms.ground.value.copy(commonColour(images[images.length - 1], 0.97, 1));
+                    this.el.emit("window-view-ready"); // bubbles up to the window, where the blinds listen
+                };
+                window.addEventListener("message", this.onMessage);
+            },
+            basisFor: function (bearing, pitch) {
+                const b = bearing * Math.PI / 180, down = (90 - pitch) * Math.PI / 180;
+                const right = [Math.cos(b), 0, Math.sin(b)];
+                const up = [Math.sin(b) * Math.sin(down), Math.cos(down), -Math.cos(b) * Math.sin(down)];
+                const forward = [Math.sin(b) * Math.cos(down), -Math.sin(down), -Math.cos(b) * Math.cos(down)];
+                return new THREE.Matrix3().set(...right, ...up, ...forward);
+            },
+            addAttribution: function (domeCentre) {
+                const viewer = new THREE.Vector3(0, domeCentre.y, 0.44); // eye height, closest the player can get
+                const corner = new THREE.Vector3(1.37, -0.77, -0.11);
+                const textHeight = 0.035; // as it looks at the glass, in metres
+                const toCorner = corner.clone().sub(viewer), distance = this.data.radius * 0.9;
+                const scale = distance / toCorner.length();
+
+                const canvas = document.createElement("canvas"), fontSize = 64, text = "\u00a9 Mapbox \u00a9 OpenStreetMap";
+                const ctx = canvas.getContext("2d");
+                ctx.font = `${fontSize}px sans-serif`;
+                canvas.width = Math.ceil(ctx.measureText(text).width) + fontSize / 2;
+                canvas.height = Math.round(fontSize * 1.4);
+                ctx.font = `${fontSize}px sans-serif`;
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+                ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+                ctx.shadowBlur = fontSize / 4;
+                ctx.fillText(text, canvas.width - fontSize / 4, canvas.height / 2);
+                const texture = new THREE.CanvasTexture(canvas);
+                texture.encoding = THREE.sRGBEncoding;
+
+                const height = textHeight * scale * canvas.height / fontSize, width = height * canvas.width / canvas.height;
+                const geometry = new THREE.PlaneGeometry(width, height);
+                geometry.translate(-width / 2, height / 2, 0); // anchor at the bottom-right corner
+                const panel = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false }));
+                panel.position.copy(viewer).addScaledVector(toCorner, scale);
+                this.el.setObject3D("attribution", panel);
+                const face = () => {
+                    this.el.object3D.updateMatrixWorld(true);
+                    panel.lookAt(this.el.object3D.localToWorld(viewer.clone()));
+                };
+                if (this.el.sceneEl.hasLoaded) face();
+                else this.el.sceneEl.addEventListener("loaded", face, { once: true });
+            },
+            remove: function () {
+                window.removeEventListener("message", this.onMessage);
+            }
         });
 
         const ROOM_BOUNDS = { minX: -5.94, maxX: 5.94, minZ: -5.94, maxZ: -0.05 };
@@ -249,7 +511,10 @@
             const cameraRig = document.getElementById("camera-rig");
             if (cameraRig) {
                 const playerMovement = cameraRig.components["player-movement"];
-                if (playerMovement) playerMovement.pause();
+                if (playerMovement) {
+                    playerMovement.currentCrouchOffset = 0;
+                    playerMovement.pause();
+                }
 
                 cameraRig.emit("start-zoom-in");
 
@@ -376,9 +641,18 @@
                     const wallTex = makeGridTexture("#abafba", "rgba(0,0,0,0.12)", 12);
                     const ceilingTex = makeGridTexture("#abafba", "rgba(0,0,0,0.14)", 10);
                     const floorTex = makeGridTexture("#0f0f0f", "rgba(0,0,0,0.18)", 2);
-                    ["wall-back", "wall-left", "wall-right", "wall-front"].forEach(function (id) {
+                    ["wall-back", "wall-right", "wall-front"].forEach(function (id) {
                         const el = document.getElementById(id);
                         if (el) applyTextureToEntity(el, wallTex);
+                    });
+                    document.querySelectorAll("#wall-left .wall-piece").forEach(function (el) {
+                        const w = Number(el.getAttribute("width")), h = Number(el.getAttribute("height"));
+                        const pos = el.getAttribute("position");
+                        const tex = wallTex.clone();
+                        tex.needsUpdate = true;
+                        tex.repeat.set(w, h * 1.5);
+                        tex.offset.set(pos.x - w / 2 + 3, (pos.y - h / 2 + 2) * 1.5);
+                        applyTextureToEntity(el, tex);
                     });
                     const ceilingEl = document.getElementById("ceiling");
                     if (ceilingEl) applyTextureToEntity(ceilingEl, ceilingTex);

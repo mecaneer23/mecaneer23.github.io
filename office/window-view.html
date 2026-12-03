@@ -35,9 +35,20 @@
     <div id="map"></div>
     <script>
         // Optional overrides for testing: ?lat=40.7&lng=-74&preset=night&bearing=90&pitch=85&height=1.7&nosnap
-        // ?capture: render once, then post a still image to the parent page (used by index.html's window)
+        // ?capture: render a set of still images and post them to the parent page (used by index.html's window)
         const params = new URLSearchParams(window.location.search);
         const CAPTURE = params.has('capture');
+        const VIEW_PITCH = Number(params.get('pitch')) || 85;
+        const CAPTURE_FOV = 60; // vertical degrees; Mapbox's default is 36.87 and it allows at most 60
+        // Shots that together cover what you can see through the office window from anywhere in the room,
+        // all from the same spot. Bearings are relative to the street direction. Mapbox can't aim higher than
+        // pitch 85, so nothing above about 25 degrees up is captured; the office fills that in with sky.
+        const CAPTURE_VIEWS = [
+            { bearing: 0, pitch: 85 },   // ahead: about 35 degrees down to 25 up, 120 degrees across
+            { bearing: -90, pitch: 85 }, // left
+            { bearing: 90, pitch: 85 },  // right
+            { bearing: 0, pitch: 40 }    // down: about 80 to 20 degrees down
+        ];
         const FALLBACK = { lat: 40.758, lng: -73.9855 }; // used if geolocation is unavailable/denied
 
         // ---- Sun position (low-precision solar ephemeris, good to ~1°) ----
@@ -94,6 +105,7 @@
 
         let here = null;
         let positioned = false;
+        let eyeCamera = null; // where the street-level camera stands and faces, once found
         let lastPreset = null;
         let styleReady = false; // isStyleLoaded() is false while tiles load, so track style.load ourselves
 
@@ -104,7 +116,7 @@
             const computed = lightPresetFor(now, loc.lat, loc.lng);
             const preset = params.get('preset') || computed;
             if (styleReady) map.setConfigProperty('basemap', 'lightPreset', preset);
-            if (CAPTURE && positioned && preset !== lastPreset) sendStill(); // light changed: refresh the still
+            if (CAPTURE && positioned && preset !== lastPreset) sendStills(); // light changed: refresh the stills
             lastPreset = preset;
             console.log(
                 `[window] ${now.toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone}) | ` +
@@ -211,21 +223,48 @@
             // Free camera: put the eye at head height on the street and look out along the horizon
             const camera = map.getFreeCameraOptions();
             camera.position = mapboxgl.MercatorCoordinate.fromLngLat([eye.lng, eye.lat], EYE_HEIGHT);
-            camera.setPitchBearing(Number(params.get('pitch')) || 85, bearing);
+            camera.setPitchBearing(VIEW_PITCH, bearing);
             map.setFreeCameraOptions(camera);
+            eyeCamera = { position: camera.position, bearing };
             document.getElementById('map').style.visibility = 'visible';
             positioned = true;
-            if (CAPTURE) sendStill();
+            if (CAPTURE) sendStills();
         }
 
-        // Once everything in view has rendered, hand a snapshot of the view to the embedding page
-        function sendStill() {
-            map.once('idle', () => {
-                const image = map.getCanvas().toDataURL('image/jpeg', 0.9);
-                window.parent.postMessage({ type: 'window-view', image }, window.location.origin);
-                console.log('[window] still image sent to parent page');
-            });
-            map.triggerRepaint();
+        // Take each of CAPTURE_VIEWS once everything in it has rendered, and hand the set to the embedding page
+        let capturing = false, captureAgain = false;
+        async function sendStills() {
+            if (capturing) { captureAgain = true; return; } // e.g. the light changed mid-capture: go round again
+            capturing = true;
+            do {
+                captureAgain = false;
+                const views = [];
+                for (const view of CAPTURE_VIEWS) {
+                    const camera = map.getFreeCameraOptions();
+                    camera.position = eyeCamera.position;
+                    camera.setPitchBearing(view.pitch, eyeCamera.bearing + view.bearing);
+                    map.setFreeCameraOptions(camera);
+                    map.triggerRepaint();
+                    await whenIdle(20000);
+                    views.push({ ...view, image: snapshot() });
+                }
+                // Send the projection too, so the office can map each direction onto the right part of each image
+                const canvas = map.getCanvas();
+                window.parent.postMessage({
+                    type: 'window-view', views, fov: map.transform.fov, aspect: canvas.clientWidth / canvas.clientHeight
+                }, window.location.origin);
+                console.log(`[window] ${views.length} still images sent to parent page`);
+            } while (captureAgain);
+            capturing = false;
+        }
+
+        // The map as a JPEG, scaled down to CSS pixels (a retina-resolution still is much bigger than needed)
+        function snapshot() {
+            const canvas = map.getCanvas(), still = document.createElement('canvas');
+            still.width = canvas.clientWidth;
+            still.height = canvas.clientHeight;
+            still.getContext('2d').drawImage(canvas, 0, 0, still.width, still.height);
+            return still.toDataURL('image/jpeg', 0.9);
         }
 
         function locate() {
@@ -248,6 +287,11 @@
 
         map.on('style.load', () => {
             styleReady = true;
+            if (CAPTURE) {
+                // A wider field of view, so one still covers what you can see when right up against the window.
+                // This is Mapbox's internal camera setting (no public option), so ignore it if it ever goes away.
+                try { map.transform.fov = CAPTURE_FOV; } catch (error) { console.warn('[window] could not widen fov', error); }
+            }
             locate();
             applyTimeOfDay();
         });
