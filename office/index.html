@@ -241,8 +241,10 @@
         style="position: fixed; left: 0; top: 0; width: 3000px; height: 1000px; border: 0; z-index: -1; pointer-events: none; opacity: 0;"></iframe>
 
     <script>
+        // Bump whenever window-view.html's messages change, so browsers don't pair this page with a cached old copy
+        const WINDOW_VIEW_VERSION = 2;
         document.getElementById("window-renderer").src =
-            "window-view.html?capture" + (window.location.search ? "&" + window.location.search.slice(1) : "");
+            "window-view.html?capture&v=" + WINDOW_VIEW_VERSION + (window.location.search ? "&" + window.location.search.slice(1) : "");
 
         // The view outside the window. The street still is projected onto the inside of a large dome centred on
         // the window: each point of the dome shows the part of the image that lies in its direction from the
@@ -297,7 +299,7 @@
                 rail.position.set(0, d.top + 0.025, 0);
                 group.add(rail);
                 // Slats, top to bottom, then the weighted bottom rail
-                const count = Math.floor((d.top - d.bottom) / d.spacing) - 1;
+                const count = Math.floor((d.top - d.bottom) / d.spacing); // the last one sits just above the bottom rail
                 const slatGeometry = new THREE.BoxGeometry(d.width, 0.003, d.slatDepth);
                 this.slats = [];
                 for (let i = 0; i < count; i++) {
@@ -428,7 +430,9 @@
 
                 this.onMessage = async (e) => {
                     if (e.origin !== window.location.origin || e.data?.type !== "window-view") return;
-                    const { views, fov, aspect } = e.data;
+                    const { fov = 36.87, aspect = 2.4 } = e.data;
+                    // An older (cached) window-view.html sends a single straight-ahead image instead of a list
+                    const views = e.data.views || [{ image: e.data.image, bearing: 0, pitch: e.data.pitch || 85 }];
                     const images = await Promise.all(views.slice(0, MAX_VIEWS).map((view) => new Promise((resolve, reject) => {
                         const image = new Image();
                         image.onload = () => resolve(image);
