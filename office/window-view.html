@@ -34,20 +34,23 @@
 <body>
     <div id="map"></div>
     <script>
-        // Optional overrides for testing: ?lat=40.7&lng=-74&preset=night&bearing=90&pitch=85&height=1.7&nosnap
+        // Optional overrides for testing: ?lat=40.7&lng=-74&preset=night&bearing=90&pitch=85&height=1.7&setback=10&nosnap
         // ?capture: render a set of still images and post them to the parent page (used by index.html's window)
         const params = new URLSearchParams(window.location.search);
         const CAPTURE = params.has('capture');
         const VIEW_PITCH = Number(params.get('pitch')) || 85;
         const CAPTURE_FOV = 60; // vertical degrees; Mapbox's default is 36.87 and it allows at most 60
         // Shots that together cover what you can see through the office window from anywhere in the room,
-        // all from the same spot. Bearings are relative to the street direction. Mapbox can't aim higher than
-        // pitch 85, so nothing above about 25 degrees up is captured; the office fills that in with sky.
+        // all from the same spot. Bearings are relative to the facing direction; fov is vertical degrees.
+        // Mapbox can't aim higher than pitch 85, so the "up" shot instead widens the view past Mapbox's usual
+        // 60-degree limit and moves the image's centre down to near its bottom edge (top padding), which aims
+        // most of the frame upward: about 25 degrees down to 75 up. Above that the office fills in with sky.
         const CAPTURE_VIEWS = [
-            { bearing: 0, pitch: 85 },   // ahead: about 35 degrees down to 25 up, 120 degrees across
-            { bearing: -90, pitch: 85 }, // left
-            { bearing: 90, pitch: 85 },  // right
-            { bearing: 0, pitch: 40 }    // down: about 80 to 20 degrees down
+            { bearing: 0, pitch: 85, fov: 60 },   // ahead: about 35 degrees down to 25 up, 120 degrees across
+            { bearing: -90, pitch: 85, fov: 60 }, // left
+            { bearing: 90, pitch: 85, fov: 60 },  // right
+            { bearing: 0, pitch: 40, fov: 60 },   // down: about 80 to 20 degrees down
+            { bearing: 0, pitch: 85, fov: 120, padTop: 0.85, weight: 0.2 } // up (blurrier, so the others win overlaps)
         ];
         const FALLBACK = { lat: 40.758, lng: -73.9855 }; // used if geolocation is unavailable/denied
 
@@ -100,6 +103,9 @@
             maxPitch: 85,
             interactive: false,       // it's a window, not a map
             attributionControl: true,
+            // Mapbox won't put the camera lower than its zoom limit allows: about 16 m up at the default of 22,
+            // halving with each extra level. 26 lets it reach head height.
+            maxZoom: 26,
             preserveDrawingBuffer: CAPTURE // needed to read the canvas back as an image
         });
 
@@ -128,6 +134,8 @@
         }
 
         const EYE_HEIGHT = Number(params.get('height')) || 1.7; // metres above the ground
+        // How far back from the street's centre line to stand: the building's front, on one side of the street
+        const SETBACK = Number(params.get('setback')) || 10; // metres
         const STREET_CLASSES = ['street', 'street_limited', 'primary', 'secondary', 'tertiary', 'trunk', 'service'];
 
         const MAX_SNAP_DISTANCE = 200; // metres
@@ -154,6 +162,15 @@
         }
 
         const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+
+        // A point `metres` from { lat, lng } towards compass bearing `bearing` (fine over short distances)
+        function offsetBy({ lat, lng }, bearing, metres) {
+            const metresPerDegree = 111320;
+            return {
+                lat: lat + metres * Math.cos(bearing * rad) / metresPerDegree,
+                lng: lng + metres * Math.sin(bearing * rad) / (metresPerDegree * Math.cos(lat * rad))
+            };
+        }
 
         // The user's position is usually inside a building, so step out onto the nearest street
         // and work out which way that street runs
@@ -206,18 +223,18 @@
                 await whenIdle();
                 street = nearestStreet(lat, lng);
             }
-            const eye = street || here;
-
-            // Look down the street, in whichever of its two directions is closer to facing away from the sun
+            // Look out of a building across the street, so the street runs across the view: face whichever
+            // side of the street is closer to away from the sun, and stand back on the opposite side
             let bearing = awayFromSun;
             if (street) {
-                const reverse = (street.roadBearing + 180) % 360;
-                bearing = angleDiff(street.roadBearing, awayFromSun) <= angleDiff(reverse, awayFromSun) ? street.roadBearing : reverse;
+                const left = (street.roadBearing + 270) % 360, right = (street.roadBearing + 90) % 360;
+                bearing = angleDiff(left, awayFromSun) <= angleDiff(right, awayFromSun) ? left : right;
             }
             if (params.has('bearing')) bearing = Number(params.get('bearing'));
+            const eye = street ? offsetBy(street, (bearing + 180) % 360, SETBACK) : here;
 
             console.log(street
-                ? `[window] standing on ${street.name || 'unnamed street'}, ${street.distance.toFixed(0)} m from you, looking ${bearing.toFixed(0)}°`
+                ? `[window] looking across ${street.name || 'an unnamed street'} (${street.distance.toFixed(0)} m from you), facing ${bearing.toFixed(0)}°`
                 : `[window] no street found nearby, standing at your exact location, looking ${bearing.toFixed(0)}°`);
 
             // Free camera: put the eye at head height on the street and look out along the horizon
@@ -240,14 +257,18 @@
                 captureAgain = false;
                 const views = [];
                 for (const view of CAPTURE_VIEWS) {
+                    // Field of view and padding go first: changing either moves Mapbox's camera
+                    const shiftY = setProjection(view.fov, view.padTop || 0);
+                    if (shiftY === null) continue; // Mapbox internals changed: skip this shot
                     const camera = map.getFreeCameraOptions();
                     camera.position = eyeCamera.position;
                     camera.setPitchBearing(view.pitch, eyeCamera.bearing + view.bearing);
                     map.setFreeCameraOptions(camera);
                     map.triggerRepaint();
                     await whenIdle(20000);
-                    views.push({ ...view, image: snapshot() });
+                    views.push({ ...view, fov: map.transform.fov, shiftY, image: snapshot() });
                 }
+                setProjection(CAPTURE_FOV, 0);
                 // Send the projection too, so the office can map each direction onto the right part of each image
                 const canvas = map.getCanvas();
                 window.parent.postMessage({
@@ -256,6 +277,26 @@
                 console.log(`[window] ${views.length} still images sent to parent page`);
             } while (captureAgain);
             capturing = false;
+        }
+
+        // Vertical field of view (degrees) and top padding (fraction of the height) for the next shot, using Mapbox
+        // internals: its public setting stops at 60 degrees. Returns where the view's centre lands, as a vertical
+        // offset in -1..1 screen units (negative = below the middle), or null if the internals aren't there.
+        function setProjection(fov, padTop) {
+            const transform = map.transform;
+            try {
+                if (fov <= 60) transform.fov = fov;
+                else if ('_fov' in transform && typeof transform._calcMatrices === 'function') {
+                    transform._fov = fov * rad;
+                    transform._calcMatrices();
+                } else return null;
+                transform.padding = { top: Math.round(transform.height * padTop), bottom: 0, left: 0, right: 0 };
+                if (Math.abs(transform.fov - fov) > 0.01) return null;
+                return -2 * transform.centerOffset.y / transform.height;
+            } catch (error) {
+                console.warn('[window] could not set the projection', error);
+                return null;
+            }
         }
 
         // The map as a JPEG, scaled down to CSS pixels (a retina-resolution still is much bigger than needed)

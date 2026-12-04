@@ -241,8 +241,8 @@
         style="position: fixed; left: 0; top: 0; width: 3000px; height: 1000px; border: 0; z-index: -1; pointer-events: none; opacity: 0;"></iframe>
 
     <script>
-        // Bump whenever window-view.html's messages change, so browsers don't pair this page with a cached old copy
-        const WINDOW_VIEW_VERSION = 2;
+        // Bump whenever window-view.html changes, so browsers don't pair this page with a cached old copy
+        const WINDOW_VIEW_VERSION = 5;
         document.getElementById("window-renderer").src =
             "window-view.html?capture&v=" + WINDOW_VIEW_VERSION + (window.location.search ? "&" + window.location.search.slice(1) : "");
 
@@ -250,7 +250,7 @@
         // the window: each point of the dome shows the part of the image that lies in its direction from the
         // Mapbox camera. Being far away, it behaves like real distant scenery, so it holds up from any spot in
         // the room (even right against the window); the frame and wall give the parallax as you move.
-        const MAX_VIEWS = 4; // street stills the window backdrop can blend
+        const MAX_VIEWS = 5; // street stills the window backdrop can blend
 
         // Most common colour (in linear light) of a horizontal band of an image, given as fractions of its height:
         // the sky along the top edge rather than an average muddied by the tops of buildings
@@ -378,22 +378,29 @@
                 const d = this.data;
                 const geometry = new THREE.SphereGeometry(d.radius, 96, 48, Math.PI, Math.PI, 0, Math.PI);
                 const uniforms = {
-                    halfSize: { value: new THREE.Vector2(1, 1) }, // tan of half the field of view, across and up
                     sky: { value: new THREE.Color("#9ec9e8") },   // until the stills arrive
                     ground: { value: new THREE.Color("#6f7378") }
                 };
                 for (let i = 0; i < MAX_VIEWS; i++) {
                     uniforms["view" + i] = { value: null };
                     uniforms["basis" + i] = { value: new THREE.Matrix3() }; // rows: right, up, forward
-                    uniforms["used" + i] = { value: 0 };
+                    uniforms["used" + i] = { value: 0 };   // 0 = no still, else how much it counts where stills overlap
+                    // x, y: tan of half the field of view, across and up; z: where the view's centre sits on screen
+                    // vertically (-1..1, 0 = middle), for an off-centre view
+                    uniforms["lens" + i] = { value: new THREE.Vector3(1, 1, 0) };
                 }
+                // The highest-reaching still again, for filling in above everything captured (see the shader)
+                uniforms.upView = { value: null };
+                uniforms.upBasis = { value: new THREE.Matrix3() };
+                uniforms.upLens = { value: new THREE.Vector3(1, 1, 0) };
+                uniforms.hasUp = { value: 0 };
                 this.uniforms = uniforms;
                 const viewCode = (i) => `
-                    if (used${i} > 0.5) {
+                    if (used${i} > 0.0) {
                         vec3 p = basis${i} * dir; // x right, y up, z forward
                         if (p.z > 0.01) {
-                            vec2 xy = p.xy / p.z / halfSize; // -1..1 inside the image
-                            float w = smoothstep(0.0, 0.2, 1.0 - max(abs(xy.x), abs(xy.y)));
+                            vec2 xy = p.xy / p.z / lens${i}.xy + vec2(0.0, lens${i}.z); // -1..1 inside the image
+                            float w = used${i} * smoothstep(0.0, 0.2, 1.0 - max(abs(xy.x), abs(xy.y)));
                             colour += w * texture2D(view${i}, xy * 0.5 + 0.5).rgb;
                             weight += w;
                         }
@@ -408,10 +415,10 @@
                             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
                         }`,
                     fragmentShader: `
-                        uniform vec2 halfSize;
                         uniform vec3 sky, ground;
+                        uniform sampler2D upView; uniform mat3 upBasis; uniform vec3 upLens; uniform float hasUp;
                         ${Array.from({ length: MAX_VIEWS }, (_, i) =>
-                            `uniform sampler2D view${i}; uniform mat3 basis${i}; uniform float used${i};`).join("\n")}
+                            `uniform sampler2D view${i}; uniform mat3 basis${i}; uniform float used${i}; uniform vec3 lens${i};`).join("\n")}
                         varying vec3 vDir;
                         void main() {
                             vec3 dir = normalize(vDir);
@@ -419,6 +426,15 @@
                             float weight = 0.0;
                             ${Array.from({ length: MAX_VIEWS }, (_, i) => viewCode(i)).join("\n")}
                             vec3 fill = dir.y > 0.0 ? sky : ground;
+                            // Above every still: carry on the top edge of the highest one, softened, so a tower
+                            // keeps rising and open sky stays sky (a flat colour would grey out the sky between towers)
+                            if (hasUp > 0.5 && dir.y > 0.0) {
+                                vec3 p = upBasis * dir;
+                                if (p.z > 0.01) {
+                                    vec2 xy = clamp(p.xy / p.z / upLens.xy + vec2(0.0, upLens.z), -1.0, 1.0);
+                                    fill = texture2D(upView, xy * 0.5 + 0.5, 3.0).rgb;
+                                }
+                            }
                             gl_FragColor = vec4(weight > 0.0 ? mix(fill, colour / weight, min(weight, 1.0)) : fill, 1.0);
                             #include <encodings_fragment>
                         }`
@@ -439,8 +455,6 @@
                         image.onerror = reject;
                         image.src = view.image;
                     })));
-                    const halfH = Math.tan(fov / 2 * Math.PI / 180);
-                    uniforms.halfSize.value.set(halfH * aspect, halfH);
                     for (let i = 0; i < MAX_VIEWS; i++) {
                         const old = uniforms["view" + i].value;
                         if (old) old.dispose();
@@ -453,11 +467,22 @@
                         texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
                         texture.needsUpdate = true;
                         uniforms["view" + i].value = texture;
-                        uniforms["basis" + i].value.copy(this.basisFor(views[i].bearing, views[i].pitch));
-                        uniforms["used" + i].value = 1;
+                        const view = views[i], halfH = Math.tan((view.fov || fov) / 2 * Math.PI / 180);
+                        uniforms["basis" + i].value.copy(this.basisFor(view.bearing, view.pitch));
+                        uniforms["lens" + i].value.set(halfH * aspect, halfH, view.shiftY || 0);
+                        uniforms["used" + i].value = view.weight || 1;
                     });
-                    uniforms.sky.value.copy(commonColour(images[0], 0, 0.03));
-                    uniforms.ground.value.copy(commonColour(images[images.length - 1], 0.97, 1));
+                    // Fill colours: the sky along the top of the highest-reaching still, the ground along the bottom of the lowest
+                    const top = views.reduce((best, v, i) => (v.padTop || 0) > (views[best].padTop || 0) ? i : best, 0);
+                    uniforms.hasUp.value = (views[top].padTop || 0) > 0 ? 1 : 0;
+                    if (uniforms.hasUp.value) {
+                        uniforms.upView.value = uniforms["view" + top].value;
+                        uniforms.upBasis.value.copy(uniforms["basis" + top].value);
+                        uniforms.upLens.value.copy(uniforms["lens" + top].value);
+                    }
+                    const bottom = views.reduce((best, v, i) => v.pitch < views[best].pitch ? i : best, 0);
+                    uniforms.sky.value.copy(commonColour(images[top], 0, 0.03));
+                    uniforms.ground.value.copy(commonColour(images[bottom], 0.97, 1));
                     this.el.emit("window-view-ready"); // bubbles up to the window, where the blinds listen
                 };
                 window.addEventListener("message", this.onMessage);
