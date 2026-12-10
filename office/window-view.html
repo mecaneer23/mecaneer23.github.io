@@ -136,6 +136,8 @@
         const EYE_HEIGHT = Number(params.get('height')) || 1.7; // metres above the ground
         // How far back from the street's centre line to stand: the building's front, on one side of the street
         const SETBACK = Number(params.get('setback')) || 10; // metres
+        // Closer to the street's centre line than this, the user's side of it can't be told reliably
+        const SIDE_MIN_DISTANCE = 3; // metres
         const STREET_CLASSES = ['street', 'street_limited', 'primary', 'secondary', 'tertiary', 'trunk', 'service'];
 
         const MAX_SNAP_DISTANCE = 200; // metres
@@ -200,6 +202,7 @@
                             lat: lat + py / mPerDegLat,
                             distance,
                             roadBearing: (Math.atan2(dx, dy) / rad + 360) % 360, // compass bearing of the segment
+                            fromUser: (Math.atan2(px, py) / rad + 360) % 360,    // compass bearing from the user to it
                             name: f.properties.name
                         };
                     }
@@ -223,12 +226,14 @@
                 await whenIdle();
                 street = nearestStreet(lat, lng);
             }
-            // Look out of a building across the street, so the street runs across the view: face whichever
-            // side of the street is closer to away from the sun, and stand back on the opposite side
+            // Look out of a building across the street, so the street runs across the view: stand on the user's
+            // side of the street and face the other side. If the user is right on the street (or the location is
+            // too rough to tell), face whichever side is closer to away from the sun instead.
             let bearing = awayFromSun;
             if (street) {
                 const left = (street.roadBearing + 270) % 360, right = (street.roadBearing + 90) % 360;
-                bearing = angleDiff(left, awayFromSun) <= angleDiff(right, awayFromSun) ? left : right;
+                const target = street.distance >= SIDE_MIN_DISTANCE ? street.fromUser : awayFromSun;
+                bearing = angleDiff(left, target) <= angleDiff(right, target) ? left : right;
             }
             if (params.has('bearing')) bearing = Number(params.get('bearing'));
             const eye = street ? offsetBy(street, (bearing + 180) % 360, SETBACK) : here;
