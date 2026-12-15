@@ -33,6 +33,16 @@ AFRAME.registerComponent("player-movement", {
         this.onKeyUp = this.onKeyUp.bind(this);
         window.addEventListener("keydown", this.onKeyDown);
         window.addEventListener("keyup", this.onKeyUp);
+        this.onBlur = this.onBlur.bind(this);
+        window.addEventListener("blur", this.onBlur);
+        document.addEventListener("visibilitychange", this.onBlur);
+    },
+    onBlur: function () {
+        for (const key of Object.keys(this.keys)) this.keys[key] = false;
+        this.jumpRequestedAt = -Infinity;
+        const camera = this.el.sceneEl && this.el.sceneEl.camera && this.el.sceneEl.camera.el;
+        const look = camera && camera.components["look-controls"];
+        if (look && look.mouseDown) look.onMouseUp();
     },
     onKeyDown: function (e) {
         const k = e.code;
@@ -169,5 +179,7 @@ AFRAME.registerComponent("player-movement", {
     remove: function () {
         window.removeEventListener("keydown", this.onKeyDown);
         window.removeEventListener("keyup", this.onKeyUp);
+        window.removeEventListener("blur", this.onBlur);
+        document.removeEventListener("visibilitychange", this.onBlur);
     }
 });
