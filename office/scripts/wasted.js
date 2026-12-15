@@ -7,7 +7,7 @@ AFRAME.registerComponent("wasted-on-fall", {
         this.triggered = false;
     },
     tick: function () {
-        if (this.triggered || this.el.object3D.position.y > this.data.fallLimit) return;
+        if (this.triggered || this.el.is("in-parkour") || this.el.object3D.position.y > this.data.fallLimit) return;
         this.triggered = true;
         const movement = this.el.components["player-movement"];
         if (movement) movement.pause();

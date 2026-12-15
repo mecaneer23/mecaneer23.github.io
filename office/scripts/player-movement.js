@@ -1,4 +1,7 @@
 const STANDING_EYE_HEIGHT = 1.3;
+const PHYSICS_RATE = 60;
+const JUMP_BUFFER_MS = 150;
+const COYOTE_MS = 100;
 
 AFRAME.registerComponent("player-movement", {
     schema: {
@@ -24,6 +27,8 @@ AFRAME.registerComponent("player-movement", {
         this.moveDir = new THREE.Vector3();
         this.currentCrouchOffset = 0;
         this.onGround = false;
+        this.groundedAt = -Infinity;
+        this.jumpRequestedAt = -Infinity;
         this.onKeyDown = this.onKeyDown.bind(this);
         this.onKeyUp = this.onKeyUp.bind(this);
         window.addEventListener("keydown", this.onKeyDown);
@@ -37,7 +42,7 @@ AFRAME.registerComponent("player-movement", {
         if (k === "KeyD" || k === "ArrowRight") { this.keys.d = true; e.preventDefault(); }
         if (k === "Space") {
             e.preventDefault();
-            if (this.onGround) this.velocityY = this.data.jumpForce;
+            this.jumpRequestedAt = performance.now();
         }
         if (k === "ShiftLeft" || k === "ShiftRight") {
             this.keys.shift = true;
@@ -56,7 +61,6 @@ AFRAME.registerComponent("player-movement", {
         const d = this.data;
         const obj = this.el.object3D;
         if (!obj) return;
-        const px = obj.position.x, py = obj.position.y, pz = obj.position.z;
 
         const cameraEl = this.el.sceneEl && this.el.sceneEl.camera && this.el.sceneEl.camera.el ? this.el.sceneEl.camera.el : null;
         if (cameraEl && cameraEl.object3D) {
@@ -74,54 +78,15 @@ AFRAME.registerComponent("player-movement", {
             this.right.set(1, 0, 0);
         }
 
-        const moveX = (this.keys.d ? 1 : 0) - (this.keys.a ? 1 : 0);
-        const moveZ = (this.keys.w ? 1 : 0) - (this.keys.s ? 1 : 0);
-
-        const speedMult = this.keys.shift ? d.crouchSpeedMult : 1;
-        const accel = d.acceleration * speedMult;
-        const maxVel = d.maxVelocity * speedMult;
-
-        this.moveDir.set(0, 0, 0);
-        if (moveX !== 0 || moveZ !== 0) {
-            this.moveDir.addScaledVector(this.forward, moveZ).addScaledVector(this.right, moveX);
-            if (this.moveDir.lengthSq() > 0.0001) this.moveDir.normalize();
-            this.velocity.x += this.moveDir.x * accel * dt;
-            this.velocity.z += this.moveDir.z * accel * dt;
-        }
-        const speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z);
-        if (speed > maxVel) {
-            const scale = maxVel / speed;
-            this.velocity.x *= scale;
-            this.velocity.z *= scale;
-        }
-        const frictionFactor = 1 - Math.min(1, d.friction * dt);
-        if (moveX === 0 && moveZ === 0) {
-            this.velocity.x *= frictionFactor;
-            this.velocity.z *= frictionFactor;
-        }
-
-        const previousFeet = py - d.feetBelowRig;
-        const body = {
-            x: px + this.velocity.x,
-            z: pz + this.velocity.z,
-            feet: previousFeet + this.velocityY,
-            radius: d.radius,
-            height: d.feetBelowRig + STANDING_EYE_HEIGHT + this.currentCrouchOffset + d.headAboveEye
-        };
-        this.velocityY += d.gravity;
-        resolveCollisions(colliderBoxes(), body, previousFeet, this.velocity);
-        if (body.feet < d.fallbackGroundY) {
-            body.feet = d.fallbackGroundY;
-            body.onGround = true;
-        }
-        if (body.onGround && this.velocityY < 0) this.velocityY = 0;
-        if (body.hitCeiling && this.velocityY > 0) this.velocityY = 0;
-        this.onGround = body.onGround;
+        const frames = dt * PHYSICS_RATE;
+        const steps = Math.max(1, Math.ceil(frames - 1e-6));
+        const boxes = colliderBoxes();
+        const stepTime = performance.now();
+        for (let i = 0; i < steps; i++) this.step(frames / steps, dt / steps, boxes, stepTime);
 
         const roundForAttribute = (value) => Math.round(value * 1e6) / 1e6;
-        const newX = roundForAttribute(body.x);
-        const newY = roundForAttribute(body.feet + d.feetBelowRig);
-        const newZ = roundForAttribute(body.z);
+        const p = obj.position;
+        const newX = roundForAttribute(p.x), newY = roundForAttribute(p.y), newZ = roundForAttribute(p.z);
         obj.position.set(newX, newY, newZ);
         this.el.setAttribute("position", { x: newX, y: newY, z: newZ });
 
@@ -144,6 +109,62 @@ AFRAME.registerComponent("player-movement", {
         secondHand.setAttribute("rotation", `0 0 ${360 - (seconds * 6)}`);
 
         this.tickCount = (this.tickCount || 0) + 1;
+    },
+    step: function (frames, stepDt, boxes, now) {
+        const d = this.data;
+        const position = this.el.object3D.position;
+        const moveX = (this.keys.d ? 1 : 0) - (this.keys.a ? 1 : 0);
+        const moveZ = (this.keys.w ? 1 : 0) - (this.keys.s ? 1 : 0);
+        const speedMult = this.keys.shift ? d.crouchSpeedMult : 1;
+        const accel = d.acceleration * speedMult;
+        const maxVel = d.maxVelocity * speedMult;
+
+        this.moveDir.set(0, 0, 0);
+        if (moveX !== 0 || moveZ !== 0) {
+            this.moveDir.addScaledVector(this.forward, moveZ).addScaledVector(this.right, moveX);
+            if (this.moveDir.lengthSq() > 0.0001) this.moveDir.normalize();
+            this.velocity.x += this.moveDir.x * accel * stepDt;
+            this.velocity.z += this.moveDir.z * accel * stepDt;
+        }
+        const speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z);
+        if (speed > maxVel) {
+            const scale = maxVel / speed;
+            this.velocity.x *= scale;
+            this.velocity.z *= scale;
+        }
+        if (moveX === 0 && moveZ === 0) {
+            const frictionFactor = 1 - Math.min(1, d.friction * stepDt);
+            this.velocity.x *= frictionFactor;
+            this.velocity.z *= frictionFactor;
+        }
+
+        const canJump = this.onGround || (now - this.groundedAt <= COYOTE_MS && this.velocityY <= 0);
+        if (canJump && now - this.jumpRequestedAt <= JUMP_BUFFER_MS) {
+            this.velocityY = d.jumpForce - d.gravity / 2;
+            this.jumpRequestedAt = -Infinity;
+            this.groundedAt = -Infinity;
+            this.onGround = false;
+        }
+
+        const previousFeet = position.y - d.feetBelowRig;
+        const body = {
+            x: position.x + this.velocity.x * frames,
+            z: position.z + this.velocity.z * frames,
+            feet: previousFeet + this.velocityY * frames + d.gravity * frames * frames / 2,
+            radius: d.radius,
+            height: d.feetBelowRig + STANDING_EYE_HEIGHT + this.currentCrouchOffset + d.headAboveEye
+        };
+        this.velocityY += d.gravity * frames;
+        resolveCollisions(boxes, body, previousFeet, this.velocity);
+        if (body.feet < d.fallbackGroundY) {
+            body.feet = d.fallbackGroundY;
+            body.onGround = true;
+        }
+        if (body.onGround && this.velocityY < 0) this.velocityY = 0;
+        if (body.hitCeiling && this.velocityY > 0) this.velocityY = 0;
+        this.onGround = body.onGround;
+        if (this.onGround) this.groundedAt = now;
+        position.set(body.x, body.feet + d.feetBelowRig, body.z);
     },
     remove: function () {
         window.removeEventListener("keydown", this.onKeyDown);

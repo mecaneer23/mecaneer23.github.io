@@ -18,6 +18,26 @@
             display: none !important;
         }
 
+        #parkour-hud {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.55);
+            color: #fff;
+            font: 600 18px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+            letter-spacing: 0.02em;
+            pointer-events: none;
+            display: none;
+        }
+
+        #parkour-hud.shown {
+            display: block;
+        }
+
         #wasted {
             position: fixed;
             inset: 0;
@@ -235,8 +255,24 @@
             <a-box class="wall" collider position="0 1.6 -3" width="8.1" height="4" depth="0.1" color="#abafba"></a-box>
             <a-box class="wall" collider position="-4 1.6 0" rotation="0 90 0" width="6" height="4" depth="0.1"
                 color="#abafba"></a-box>
-            <a-box class="wall" collider position="4 1.6 0" rotation="0 -90 0" width="6" height="4" depth="0.1"
-                color="#abafba"></a-box>
+            <a-entity position="4 1.6 -0.5" rotation="0 -90 0">
+                <a-box class="wall" collider position="-1.75 0 0" width="1.5" height="4" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-box class="wall" collider position="2.25 0 0" width="2.5" height="4" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-box class="wall" collider position="0 1.5 0" width="2" height="1" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-entity class="door-trim" position="0 -1.6 0.065">
+                    <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="0 2.64 0" width="2.16" height="0.08" depth="0.03" color="#7a7e88"></a-box>
+                </a-entity>
+                <a-entity class="door-trim" position="0 -1.6 -0.065">
+                    <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="0 2.64 0" width="2.16" height="0.08" depth="0.03" color="#7a7e88"></a-box>
+                </a-entity>
+            </a-entity>
             <a-box class="ceiling" collider position="0 3.65 0" width="8" height="0.1" depth="6"
                 color="#abafba"></a-box>
             <a-entity class="ceiling-light" position="-2 3.6 0" rotation="0 0 0">
@@ -262,35 +298,56 @@
                     position="0 -0.07 0" rotation="-90 0 0"></a-entity>
             </a-entity>
 
-            <a-entity id="whiteboard" obj-model="obj: #whiteboard-obj; mtl: #whiteboard-mtl" position="1.8 1.5 -2.95">
+            <a-entity id="whiteboard" obj-model="obj: #whiteboard-obj; mtl: #whiteboard-mtl" position="2.3 1.5 -2.95">
                 <a-plane drawing-board="drawing: duck" width="2" height="0.99" position="0 0 0.028"></a-plane>
                 <a-entity accent-color="#c62828" obj-model="obj: #marker-obj; mtl: #marker-mtl" position="0.42 -0.479 0.062" rotation="0 0 90"></a-entity>
                 <a-entity accent-color="#151515" obj-model="obj: #marker-obj; mtl: #marker-mtl" position="0.5 -0.479 0.066" rotation="0 -6 -90"></a-entity>
                 <a-entity obj-model="obj: #eraser-obj; mtl: #eraser-mtl" position="-0.55 -0.487 0.064"></a-entity>
             </a-entity>
-            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 -0.5"
-                rotation="0 -90 0"></a-entity>
-            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 0.5"
-                rotation="0 -90 0"></a-entity>
-            <a-entity obj-model="obj: #coffee-machine-obj; mtl: #coffee-machine-mtl" position="3.6 0.6 -0.5"
-                rotation="0 -90 0"></a-entity>
-            <a-entity collider obj-model="obj: #round-table-obj; mtl: #round-table-mtl"
-                position="-2.6 -0.35 1"></a-entity>
-            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="-2.6 -0.35 1.75"
-                rotation="0 180 0"></a-entity>
-            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="-3.35 -0.35 1"
+            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="-3.55 -0.35 -0.5"
                 rotation="0 90 0"></a-entity>
+            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="-3.55 -0.35 0.5"
+                rotation="0 90 0"></a-entity>
+            <a-entity obj-model="obj: #coffee-machine-obj; mtl: #coffee-machine-mtl" position="-3.6 0.6 -0.5"
+                rotation="0 90 0"></a-entity>
+            <a-entity collider obj-model="obj: #round-table-obj; mtl: #round-table-mtl"
+                position="2.6 -0.35 1"></a-entity>
+            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="2.6 -0.35 1.75"
+                rotation="0 180 0"></a-entity>
+            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="3.35 -0.35 1"
+                rotation="0 -90 0"></a-entity>
+            <a-entity position="-3.7 -0.4 -2.25">
+                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
+                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+            </a-entity>
+            <a-entity position="-3.7 -0.4 2.25">
+                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
+                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+            </a-entity>
             <a-entity position="3.7 -0.4 -2.25">
                 <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
                 <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
             </a-entity>
-            <a-entity position="3.7 -0.4 2.25">
-                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
-                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
-            </a-entity>
-            <a-entity position="-3.7 -0.4 -2.25">
-                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
-                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+        </a-entity>
+
+        <a-entity id="parkour-hall" parkour-course position="4 0 -12.5" rotation="0 -90 0">
+            <a-entity class="parkour-follow">
+                <a-box class="floor-tile" collider position="0 -0.4 -5.05" width="10.1" height="0.1" depth="10.1"
+                    material="shader: flat; color: #ffffff"></a-box>
+                <a-box class="wall" collider position="-5.05 199.6 -5.05" rotation="0 90 0" width="10.1" height="400"
+                    depth="0.1" material="shader: flat; color: #c9c9c9"></a-box>
+                <a-box class="wall" collider position="5.05 199.6 -5.05" rotation="0 -90 0" width="10.1" height="400"
+                    depth="0.1" material="shader: flat; color: #bcbcbc"></a-box>
+                <a-box class="wall" collider position="0 199.6 -10.05" width="10.2" height="400" depth="0.1"
+                    material="shader: flat; color: #d3d3d3"></a-box>
+                <a-box class="wall" collider position="-3.8 199.6 0" width="2.5" height="400" depth="0.1"
+                    material="shader: flat; color: #c4c4c4"></a-box>
+                <a-box class="wall" collider position="4.3 199.6 0" width="1.5" height="400" depth="0.1"
+                    material="shader: flat; color: #c4c4c4"></a-box>
+                <a-box class="wall" collider position="0.5 201.6 0" width="6.1" height="396" depth="0.1"
+                    material="shader: flat; color: #c4c4c4"></a-box>
+                <a-box class="wall parkour-plug" position="0.5 1.6 0" width="6.1" height="4" depth="0.1"
+                    material="shader: flat; color: #c4c4c4" visible="false"></a-box>
             </a-entity>
         </a-entity>
 
@@ -424,11 +481,13 @@
     <script src="scripts/window-blinds.js"></script>
     <script src="scripts/room-textures.js"></script>
     <script src="scripts/whiteboard.js"></script>
+    <script src="scripts/parkour.js"></script>
     <script src="scripts/collision.js"></script>
     <script src="scripts/player-movement.js"></script>
     <script src="scripts/navigation.js"></script>
     <script src="scripts/wasted.js"></script>
 
+    <div id="parkour-hud">Blocks: <span class="current">0</span> &middot; Best: <span class="best">0</span></div>
     <div id="wasted">
         <div class="band">WASTED</div>
     </div>
