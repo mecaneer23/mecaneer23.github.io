@@ -160,6 +160,10 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Chair_A.obj"></a-asset-item>
             <a-asset-item id="side-chair-mtl"
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Chair_A.mtl"></a-asset-item>
+            <a-asset-item id="marker-obj" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Marker.obj"></a-asset-item>
+            <a-asset-item id="marker-mtl" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Marker.mtl"></a-asset-item>
+            <a-asset-item id="eraser-obj" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/MarkerEraser.obj"></a-asset-item>
+            <a-asset-item id="eraser-mtl" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/MarkerEraser.mtl"></a-asset-item>
         </a-assets>
 
         <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6"
@@ -258,7 +262,12 @@
                     position="0 -0.07 0" rotation="-90 0 0"></a-entity>
             </a-entity>
 
-            <a-entity obj-model="obj: #whiteboard-obj; mtl: #whiteboard-mtl" position="1.8 1.5 -2.95"></a-entity>
+            <a-entity id="whiteboard" obj-model="obj: #whiteboard-obj; mtl: #whiteboard-mtl" position="1.8 1.5 -2.95">
+                <a-plane drawing-board="drawing: duck" width="2" height="0.99" position="0 0 0.028"></a-plane>
+                <a-entity accent-color="#c62828" obj-model="obj: #marker-obj; mtl: #marker-mtl" position="0.42 -0.479 0.062" rotation="0 0 90"></a-entity>
+                <a-entity accent-color="#151515" obj-model="obj: #marker-obj; mtl: #marker-mtl" position="0.5 -0.479 0.066" rotation="0 -6 -90"></a-entity>
+                <a-entity obj-model="obj: #eraser-obj; mtl: #eraser-mtl" position="-0.55 -0.487 0.064"></a-entity>
+            </a-entity>
             <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 -0.5"
                 rotation="0 -90 0"></a-entity>
             <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 0.5"
@@ -399,9 +408,10 @@
             animation__zoomout="property: position; to: 0 0 -2.2; dur: 1500; easing: easeOutQuad; startEvents: start-zoom-out"
             animation__zoomin="property: position; to: 0 -0.3 -2.9; dur: 1000; easing: easeOutQuad; startEvents: start-zoom-in">
             <a-camera id="main-camera" look-controls="pointerLockEnabled:true">
-                <a-text id="crosshair" position="0 0 -0.2" scale="0.05 0.05 0.05" value="+" color="#000000"
-                    cursor="rayOrigin: entity; fuse: false">
-                </a-text>
+                <a-entity id="crosshair" position="0 0 -0.2" cursor="rayOrigin: entity; fuse: false">
+                    <a-plane width="0.006" height="0.0008" position="0 0 0.001" material="shader: flat; color: #000000"></a-plane>
+                    <a-plane width="0.0008" height="0.006" position="0 0 0.001" material="shader: flat; color: #000000"></a-plane>
+                </a-entity>
             </a-camera>
         </a-entity>
 
@@ -413,6 +423,7 @@
     <script src="scripts/window-view.js"></script>
     <script src="scripts/window-blinds.js"></script>
     <script src="scripts/room-textures.js"></script>
+    <script src="scripts/whiteboard.js"></script>
     <script src="scripts/collision.js"></script>
     <script src="scripts/player-movement.js"></script>
     <script src="scripts/navigation.js"></script>
