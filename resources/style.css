@@ -135,7 +135,8 @@ body {
         padding: 1vh 5vw;
     }
 
-    .switch-li {
+    .switch-li,
+    .office-li {
         order: 1;
     }
 
@@ -441,8 +442,44 @@ button {
     }
 }
 
+.office-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--switch-size);
+    height: var(--switch-size);
+    cursor: pointer;
+}
+
+.office-icon svg {
+    width: 80%;
+    height: 80%;
+    fill: none;
+    stroke: var(--text-color);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.office-icon #accent-face {
+    fill: var(--accent);
+    stroke: none;
+}
+
+.office-icon .tooltip {
+    top: calc(var(--switch-size) + 1vh);
+}
+
+.office-button:hover .office-icon svg,
+.office-button:focus-visible .office-icon svg {
+    animation: 0.3s jiggle;
+}
+
 .switch-container:hover .tooltip,
-.switch-container:focus-visible .tooltip {
+.switch-container:focus-visible .tooltip,
+.office-button:hover .tooltip,
+.office-button:focus-visible .tooltip {
     opacity: 1;
     display: block;
     animation: fade-in 0.5s;

@@ -48,8 +48,7 @@
     <h1 id="site-title" onclick="refreshNavbar()">Gabriel Natenshon</h1>
 </a>
 <div id="burger-menu">
-    <div class="hamburger-link" id="hamburger-link" onclick="toggleMenu()"
-        title="Open sidebar navigation menu">
+    <div class="hamburger-link" id="hamburger-link" onclick="toggleMenu()" title="Open sidebar navigation menu">
         <div id="hamburger">
             <span></span>
             <span></span>
@@ -82,6 +81,19 @@
                             </svg>
                         </div>
                         <div class="tooltip">Toggle light & dark theme</div>
+                    </div>
+                </button>
+            </li>
+            <li class="nav-item-wrapper office-li">
+                <button onclick="window.toOffice()" class="nav-item office-button" aria-label="View in 3D">
+                    <div class="office-icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" role="none" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                            <path d="M12 12l9-5v10l-9 5z" id="accent-face" />
+                            <path vector-effect="non-scaling-stroke" d="M12 2 21 7v10l-9 5-9-5V7z" />
+                            <path vector-effect="non-scaling-stroke" d="M3 7l9 5 9-5M12 12v10" />
+                        </svg>
+                        <div class="tooltip">View in 3D</div>
                     </div>
                 </button>
             </li>

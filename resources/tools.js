@@ -457,7 +457,7 @@ function load() {
         document.getElementsByClassName("switch-container")[0].addEventListener("mouseover", weirdThemeHandler);
         document.getElementsByClassName("switch-container")[0].addEventListener("mouseout", weirdThemeHandlerSetFalse);
         Array.from(document.getElementsByClassName("nav-item")).forEach((element) => element.addEventListener("focus", openMenu));
-        Array.from(document.querySelectorAll(".nav-item:not(.switch-container)")).forEach(element => {
+        Array.from(document.querySelectorAll(".nav-item:not(.switch-container):not(.office-button)")).forEach(element => {
             element.addEventListener("mousemove", addMouseHighlight);
             element.addEventListener("mouseout", removeMouseHighlight);
         });
