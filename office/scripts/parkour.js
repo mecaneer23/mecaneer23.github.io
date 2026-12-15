@@ -67,7 +67,6 @@ AFRAME.registerComponent("parkour-course", {
         headroom: { type: "number", default: 3.3 },
         ahead: { type: "number", default: 25 },
         behind: { type: "number", default: 15 },
-        fallDepth: { type: "number", default: 5 },
         followBelow: { type: "number", default: 100 }
     },
     init: function () {
@@ -79,6 +78,7 @@ AFRAME.registerComponent("parkour-course", {
         this.best = 0;
         this.current = 0;
         this.ready = false;
+        this.syncedFeet = null;
     },
     remove: function () {
         this.clearPlatforms();
@@ -93,16 +93,28 @@ AFRAME.registerComponent("parkour-course", {
         return (-jumpForce - Math.sqrt(discriminant)) / gravity * maxVelocity;
     },
     clearPlatforms: function () {
-        for (const platform of this.platforms) if (platform.el) this.removePlatform(platform);
+        for (const platform of this.platforms) this.hide(platform);
         this.platforms = [];
+        this.syncedFeet = null;
     },
-    removePlatform: function (platform) {
+    hide: function (platform) {
+        if (!platform.el) return;
         const mesh = platform.el.getObject3D("mesh");
         if (mesh) {
             mesh.geometry.dispose();
             mesh.material.dispose();
         }
         if (platform.el.parentNode) platform.el.parentNode.removeChild(platform.el);
+        platform.el = null;
+    },
+    show: function (platform) {
+        if (platform.el) return;
+        const el = document.createElement("a-entity");
+        el.setAttribute("position", { x: platform.x, y: platform.top - PARKOUR_THICKNESS / 2, z: platform.z });
+        el.setAttribute("collider", "");
+        el.addEventListener("loaded", () => el.setObject3D("mesh", makePlatformMesh(platform, new THREE.Color(platform.colour))), { once: true });
+        this.el.appendChild(el);
+        platform.el = el;
     },
     reset: function () {
         this.clearPlatforms();
@@ -113,8 +125,8 @@ AFRAME.registerComponent("parkour-course", {
         this.spin = this.random() < 0.5 ? 1 : -1;
         this.theta = Math.atan2(start.x - this.centreX(), start.z - this.centreZ());
         this.setCurrent(0);
-        this.lastGroundY = start.y;
         this.generateUntil(start.y + this.data.ahead);
+        this.sync(start.y);
     },
     centreX: function () {
         return (this.data.minX + this.data.maxX) / 2;
@@ -181,33 +193,32 @@ AFRAME.registerComponent("parkour-course", {
         candidate.index = previous.index + 1;
         return candidate;
     },
-    spawn: function (platform) {
-        const colour = new THREE.Color(PARKOUR_COLOURS[Math.floor(parkourRandom() * PARKOUR_COLOURS.length)]);
-        const el = document.createElement("a-entity");
-        el.setAttribute("position", { x: platform.x, y: platform.top - PARKOUR_THICKNESS / 2, z: platform.z });
-        el.setAttribute("collider", "");
-        el.addEventListener("loaded", () => el.setObject3D("mesh", makePlatformMesh(platform, colour)), { once: true });
-        this.el.appendChild(el);
-        const entry = { ...platform, el };
-        this.platforms.push(entry);
-        return entry;
-    },
     generateUntil: function (top) {
         const previousRandom = parkourRandom;
         parkourRandom = this.random;
         try {
-            while (this.tip.top < top) this.tip = this.spawn(this.nextPlatform());
+            while (this.tip.top < top) {
+                const platform = this.nextPlatform();
+                platform.colour = PARKOUR_COLOURS[Math.floor(parkourRandom() * PARKOUR_COLOURS.length)];
+                platform.el = null;
+                this.platforms.push(platform);
+                this.tip = platform;
+            }
         } finally {
             parkourRandom = previousRandom;
         }
     },
-    prune: function (playerY) {
-        const limit = playerY - this.data.behind;
-        this.platforms = this.platforms.filter((platform) => {
-            if (platform.top >= limit || !platform.el) return true;
-            this.removePlatform(platform);
-            return false;
-        });
+    sync: function (feet) {
+        const bucket = Math.floor(feet);
+        if (bucket === this.syncedFeet) return;
+        this.syncedFeet = bucket;
+        const low = feet - this.data.behind;
+        const high = feet + this.data.ahead;
+        for (const platform of this.platforms) {
+            if (platform.index === 0) continue;
+            if (platform.top >= low && platform.top <= high) this.show(platform);
+            else this.hide(platform);
+        }
     },
     setCurrent: function (value) {
         this.current = value;
@@ -225,17 +236,6 @@ AFRAME.registerComponent("parkour-course", {
             if (footprintsOverlap({ x: local.x, z: local.z, width: 0, depth: 0 }, platform, this.movement().data.radius)) return platform;
         }
         return null;
-    },
-    respawn: function () {
-        const movement = this.movement();
-        const player = this.data.player;
-        movement.velocity.set(0, 0, 0);
-        movement.velocityY = 0;
-        const start = this.el.object3D.localToWorld(new THREE.Vector3(this.data.start.x, this.data.start.y, this.data.start.z));
-        player.object3D.position.set(start.x, start.y + movement.data.feetBelowRig, start.z);
-        this.local.set(this.data.start.x, this.data.start.y, this.data.start.z);
-        this.reset();
-        this.followPlayer(this.data.start.y);
     },
     followPlayer: function (y) {
         if (!this.follower) return;
@@ -264,19 +264,10 @@ AFRAME.registerComponent("parkour-course", {
         const feet = local.y - movement.data.feetBelowRig;
         this.followPlayer(feet);
         if (movement.onGround) {
-            this.lastGroundY = feet;
             const platform = this.standingOn(feet);
-            if (platform) this.setCurrent(platform.index);
-            else if (this.current > 0 && feet < this.data.start.y + 0.1) {
-                this.respawn();
-                return;
-            }
-        }
-        if (feet < this.lastGroundY - this.data.fallDepth) {
-            this.respawn();
-            return;
+            this.setCurrent(platform ? platform.index : 0);
         }
         this.generateUntil(feet + this.data.ahead);
-        this.prune(feet);
+        this.sync(feet);
     }
 });
