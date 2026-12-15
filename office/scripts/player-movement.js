@@ -1,45 +1,4 @@
-const ROOM_BOUNDS = { minX: -5.94, maxX: 5.94, minZ: -5.94, maxZ: -0.05 };
-
 const STANDING_EYE_HEIGHT = 1.3;
-
-const BOUNDS_INSET = 0.45;
-const DEBUG_LOG_INTERVAL = 60;
-
-function getBounds() {
-    let minX = Number(ROOM_BOUNDS.minX) + BOUNDS_INSET;
-    let maxX = Number(ROOM_BOUNDS.maxX) - BOUNDS_INSET;
-    let minZ = Number(ROOM_BOUNDS.minZ) + BOUNDS_INSET;
-    let maxZ = Number(ROOM_BOUNDS.maxZ) - BOUNDS_INSET;
-    if (!Number.isFinite(minX)) minX = -5.92;
-    if (!Number.isFinite(maxX)) maxX = 5.92;
-    if (!Number.isFinite(minZ)) minZ = -5.92;
-    if (!Number.isFinite(maxZ)) maxZ = -0.07;
-    if (minX > maxX) { minX = maxX = (minX + maxX) / 2; }
-    if (minZ > maxZ) { minZ = maxZ = (minZ + maxZ) / 2; }
-    return { minX, maxX, minZ, maxZ };
-}
-
-const DESK_COLLISION = { minX: -1, maxX: 1, minZ: -3.5, maxZ: -2.5 };
-const FLOOR_Y = 0;
-
-function isInDeskFootprint(x, z) {
-    return x >= DESK_COLLISION.minX && x <= DESK_COLLISION.maxX && z >= DESK_COLLISION.minZ && z <= DESK_COLLISION.maxZ;
-}
-
-function clampOutOfDesk(newX, newZ, newY, velocity) {
-    if (!isInDeskFootprint(newX, newZ)) return { x: newX, z: newZ };
-    if (newY > FLOOR_Y + 0.1) return { x: newX, z: newZ };
-    const dLeft = newX - DESK_COLLISION.minX;
-    const dRight = DESK_COLLISION.maxX - newX;
-    const dFront = newZ - DESK_COLLISION.minZ;
-    const dBack = DESK_COLLISION.maxZ - newZ;
-    const minD = Math.min(dLeft, dRight, dFront, dBack);
-    if (minD === dLeft) { newX = DESK_COLLISION.minX; if (velocity) velocity.x = 0; }
-    else if (minD === dRight) { newX = DESK_COLLISION.maxX; if (velocity) velocity.x = 0; }
-    else if (minD === dFront) { newZ = DESK_COLLISION.minZ; if (velocity) velocity.z = 0; }
-    else { newZ = DESK_COLLISION.maxZ; if (velocity) velocity.z = 0; }
-    return { x: newX, z: newZ };
-}
 
 AFRAME.registerComponent("player-movement", {
     schema: {
@@ -48,9 +7,12 @@ AFRAME.registerComponent("player-movement", {
         friction: { type: "number", default: 12 },
         jumpForce: { type: "number", default: 0.25 },
         gravity: { type: "number", default: -0.02 },
-        groundY: { type: "number", default: 0 },
+        fallbackGroundY: { type: "number", default: -50 },
         crouchOffset: { type: "number", default: -0.4 },
-        crouchSpeedMult: { type: "number", default: 0.5 }
+        crouchSpeedMult: { type: "number", default: 0.5 },
+        radius: { type: "number", default: 0.45 },
+        feetBelowRig: { type: "number", default: 0.35 },
+        headAboveEye: { type: "number", default: 0.1 }
     },
     init: function () {
         this.velocity = new THREE.Vector3(0, 0, 0);
@@ -61,6 +23,7 @@ AFRAME.registerComponent("player-movement", {
         this.right = new THREE.Vector3();
         this.moveDir = new THREE.Vector3();
         this.currentCrouchOffset = 0;
+        this.onGround = false;
         this.onKeyDown = this.onKeyDown.bind(this);
         this.onKeyUp = this.onKeyUp.bind(this);
         window.addEventListener("keydown", this.onKeyDown);
@@ -74,8 +37,7 @@ AFRAME.registerComponent("player-movement", {
         if (k === "KeyD" || k === "ArrowRight") { this.keys.d = true; e.preventDefault(); }
         if (k === "Space") {
             e.preventDefault();
-            const y = this.el.object3D.position.y;
-            if (y <= this.data.groundY + 0.01) this.velocityY = this.data.jumpForce;
+            if (this.onGround) this.velocityY = this.data.jumpForce;
         }
         if (k === "ShiftLeft" || k === "ShiftRight") {
             this.keys.shift = true;
@@ -92,7 +54,6 @@ AFRAME.registerComponent("player-movement", {
     tick: function (time, delta) {
         const dt = Math.min((delta || 16) / 1000, 0.1);
         const d = this.data;
-        const b = getBounds();
         const obj = this.el.object3D;
         if (!obj) return;
         const px = obj.position.x, py = obj.position.y, pz = obj.position.z;
@@ -113,8 +74,6 @@ AFRAME.registerComponent("player-movement", {
             this.right.set(1, 0, 0);
         }
 
-        const atMinX = px <= b.minX + 0.001, atMaxX = px >= b.maxX - 0.001;
-        const atMinZ = pz <= b.minZ + 0.001, atMaxZ = pz >= b.maxZ - 0.001;
         const moveX = (this.keys.d ? 1 : 0) - (this.keys.a ? 1 : 0);
         const moveZ = (this.keys.w ? 1 : 0) - (this.keys.s ? 1 : 0);
 
@@ -126,12 +85,8 @@ AFRAME.registerComponent("player-movement", {
         if (moveX !== 0 || moveZ !== 0) {
             this.moveDir.addScaledVector(this.forward, moveZ).addScaledVector(this.right, moveX);
             if (this.moveDir.lengthSq() > 0.0001) this.moveDir.normalize();
-            if (!(atMaxX && this.moveDir.x > 0) && !(atMinX && this.moveDir.x < 0)) {
-                this.velocity.x += this.moveDir.x * accel * dt;
-            }
-            if (!(atMaxZ && this.moveDir.z > 0) && !(atMinZ && this.moveDir.z < 0)) {
-                this.velocity.z += this.moveDir.z * accel * dt;
-            }
+            this.velocity.x += this.moveDir.x * accel * dt;
+            this.velocity.z += this.moveDir.z * accel * dt;
         }
         const speed = Math.sqrt(this.velocity.x * this.velocity.x + this.velocity.z * this.velocity.z);
         if (speed > maxVel) {
@@ -145,37 +100,28 @@ AFRAME.registerComponent("player-movement", {
             this.velocity.z *= frictionFactor;
         }
 
-        let newX = px + this.velocity.x;
-        let newZ = pz + this.velocity.z;
-        let newY = py;
-
-        if (isInDeskFootprint(newX, newZ)) {
-            newY = py;
-            this.velocityY = 0;
-        } else {
-            newY = py + this.velocityY;
-            this.velocityY += d.gravity;
-            if (newY <= d.groundY) {
-                newY = d.groundY;
-                this.velocityY = 0;
-            }
-            if (newY < d.groundY) newY = d.groundY;
+        const previousFeet = py - d.feetBelowRig;
+        const body = {
+            x: px + this.velocity.x,
+            z: pz + this.velocity.z,
+            feet: previousFeet + this.velocityY,
+            radius: d.radius,
+            height: d.feetBelowRig + STANDING_EYE_HEIGHT + this.currentCrouchOffset + d.headAboveEye
+        };
+        this.velocityY += d.gravity;
+        resolveCollisions(colliderBoxes(), body, previousFeet, this.velocity);
+        if (body.feet < d.fallbackGroundY) {
+            body.feet = d.fallbackGroundY;
+            body.onGround = true;
         }
+        if (body.onGround && this.velocityY < 0) this.velocityY = 0;
+        if (body.hitCeiling && this.velocityY > 0) this.velocityY = 0;
+        this.onGround = body.onGround;
 
-        const beforeClampX = newX, beforeClampZ = newZ;
-        newX = Math.max(b.minX, Math.min(b.maxX, newX));
-        newZ = Math.max(b.minZ, Math.min(b.maxZ, newZ));
-        if (Math.abs(newX - beforeClampX) > 0.0001) {
-            this.velocity.x = 0;
-        }
-        if (Math.abs(newZ - beforeClampZ) > 0.0001) {
-            this.velocity.z = 0;
-        }
-
-        const deskClamp = clampOutOfDesk(newX, newZ, newY, this.velocity);
-        newX = deskClamp.x;
-        newZ = deskClamp.z;
-
+        const roundForAttribute = (value) => Math.round(value * 1e6) / 1e6;
+        const newX = roundForAttribute(body.x);
+        const newY = roundForAttribute(body.feet + d.feetBelowRig);
+        const newZ = roundForAttribute(body.z);
         obj.position.set(newX, newY, newZ);
         this.el.setAttribute("position", { x: newX, y: newY, z: newZ });
 

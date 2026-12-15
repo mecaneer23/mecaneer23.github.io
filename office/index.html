@@ -99,21 +99,21 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_B.mtl"></a-asset-item>
         </a-assets>
 
-        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"></a-box>
-        <a-box class="floor-tile" rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"></a-box>
+        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"></a-box>
+        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"></a-box>
 
-        <a-box class="wall" id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#abafba"></a-box>
+        <a-box class="wall" collider id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#abafba"></a-box>
         <a-entity id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0">
-            <a-box class="wall-piece" position="-2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" position="2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" position="0 -1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" position="0 1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" collider position="-2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" collider position="2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" collider position="0 -1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall-piece" collider position="0 1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
         </a-entity>
-        <a-box class="wall" id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
+        <a-box class="wall" collider id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
             color="#abafba"></a-box>
-        <a-box class="wall" id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
+        <a-box class="wall" collider id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
             color="#abafba"></a-box>
-        <a-box class="wall" id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#abafba"></a-box>
+        <a-box class="wall" collider id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#abafba"></a-box>
 
         <a-entity light="type: ambient; color: #ffffff; intensity: 0.6"></a-entity>
         <a-entity class="ceiling-light" position="-3 3.6 -3">
@@ -156,7 +156,7 @@
         </a-entity>
 
 
-        <a-entity id="desk" obj-model="obj: #desk-obj; mtl: #desk-mtl" position="0 -0.3 -3" rotation="0 0 0"
+        <a-entity id="desk" collider obj-model="obj: #desk-obj; mtl: #desk-mtl" position="0 -0.3 -3" rotation="0 0 0"
             scale="1 1 1">
             <a-entity obj-model="obj: #monitor-obj; mtl: #monitor-mtl" position="0 0.95 -0.2" rotation="0 0 0"
                 scale="1.8 1 1">
@@ -240,6 +240,7 @@
     <script src="scripts/window-view.js"></script>
     <script src="scripts/window-blinds.js"></script>
     <script src="scripts/room-textures.js"></script>
+    <script src="scripts/collision.js"></script>
     <script src="scripts/player-movement.js"></script>
     <script src="scripts/navigation.js"></script>
 
