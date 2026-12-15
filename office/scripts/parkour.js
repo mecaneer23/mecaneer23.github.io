@@ -254,7 +254,7 @@ AFRAME.registerComponent("parkour-course", {
         const local = this.local.copy(player.object3D.position);
         this.el.object3D.updateWorldMatrix(true, false);
         this.el.object3D.worldToLocal(local);
-        const inHall = local.z < 0;
+        const inHall = local.z < 0 && local.z > this.data.minZ - 1 && local.x > this.data.minX - 1 && local.x < this.data.maxX + 1;
         if (inHall !== player.is("in-parkour")) {
             if (inHall) player.addState("in-parkour");
             else player.removeState("in-parkour");
