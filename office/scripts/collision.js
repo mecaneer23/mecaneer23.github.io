@@ -12,11 +12,11 @@ function colliderBoxes() {
 AFRAME.registerComponent("collider", {
     schema: {
         size: { type: "vec3", default: { x: 0, y: 0, z: 0 } },
-        offset: { type: "vec3", default: { x: 0, y: 0, z: 0 } },
-        dynamic: { default: false }
+        offset: { type: "vec3", default: { x: 0, y: 0, z: 0 } }
     },
     init: function () {
         this.box = new THREE.Box3();
+        this.measuredMatrix = new THREE.Matrix4();
         this.stale = true;
         this.markStale = () => { this.stale = true; };
         this.el.addEventListener("object3dset", this.markStale);
@@ -43,9 +43,9 @@ AFRAME.registerComponent("collider", {
         return x > 0 && y > 0 && z > 0;
     },
     worldBox: function () {
-        if (!this.stale && !this.data.dynamic) return this.box;
         const object = this.el.object3D;
-        object.updateMatrixWorld(true);
+        object.updateWorldMatrix(true, false);
+        if (!this.stale && this.measuredMatrix.equals(object.matrixWorld)) return this.box;
         if (this.hasExplicitSize()) {
             const { size, offset } = this.data;
             const local = new THREE.Box3(
@@ -59,6 +59,7 @@ AFRAME.registerComponent("collider", {
             this.box.setFromObject(mesh);
         }
         if (this.box.isEmpty()) return null;
+        this.measuredMatrix.copy(object.matrixWorld);
         this.stale = false;
         return this.box;
     }
@@ -114,22 +115,36 @@ function resolveCollisions(boxes, body, previousFeet, velocity) {
 
     const bodyBottom = body.feet + COLLISION_STEP_HEIGHT;
     const bodyTop = body.feet + body.height;
-    for (let pass = 0; pass < 3; pass++) {
-        let moved = false;
+    for (let pass = 0; pass < 4; pass++) {
+        let maxX = 0, minX = 0, maxZ = 0, minZ = 0;
+        const normals = [];
         for (const box of boxes) {
             if (box.max.y <= bodyBottom || box.min.y >= bodyTop) continue;
             const push = pushOutOfBox(box, body);
             if (!push) continue;
-            body.x += push.dx;
-            body.z += push.dz;
+            maxX = Math.max(maxX, push.dx);
+            minX = Math.min(minX, push.dx);
+            maxZ = Math.max(maxZ, push.dz);
+            minZ = Math.min(minZ, push.dz);
+            normals.push(push);
+        }
+        if (!normals.length) break;
+        const shiftX = maxX + minX, shiftZ = maxZ + minZ;
+        body.x += shiftX;
+        body.z += shiftZ;
+        const shift = Math.sqrt(shiftX * shiftX + shiftZ * shiftZ);
+        const contacts = shift > 1e-9 ? [{ nx: shiftX / shift, nz: shiftZ / shift }, ...normals] : normals;
+        for (const push of contacts) {
             const into = velocity.x * push.nx + velocity.z * push.nz;
             if (into < 0) {
                 velocity.x -= into * push.nx;
                 velocity.z -= into * push.nz;
             }
-            moved = true;
         }
-        if (!moved) break;
+        if (normals.some((push) => velocity.x * push.nx + velocity.z * push.nz < -1e-6)) {
+            velocity.x = 0;
+            velocity.z = 0;
+        }
     }
     return body;
 }

@@ -36,31 +36,44 @@ function applyTextureToEntity(el, texture) {
     });
 }
 
+function fraction(value) {
+    return value - Math.floor(value);
+}
+
+function surfaceTexture(base, el, perMetreU, perMetreV, horizontal) {
+    const w = Number(el.getAttribute("width")) || 1;
+    const h = Number(el.getAttribute("height")) || 1;
+    const d = Number(el.getAttribute("depth")) || 1;
+    el.object3D.updateWorldMatrix(true, false);
+    const centre = new THREE.Vector3().setFromMatrixPosition(el.object3D.matrixWorld);
+    const tex = base.clone();
+    tex.needsUpdate = true;
+    if (horizontal) {
+        tex.repeat.set(w * perMetreU, d * perMetreV);
+        tex.offset.set(fraction((centre.x - w / 2) * perMetreU), fraction(-(centre.z + d / 2) * perMetreV));
+    } else {
+        const axis = new THREE.Vector3(1, 0, 0).transformDirection(el.object3D.matrixWorld);
+        const along = centre.x * axis.x + centre.z * axis.z;
+        tex.repeat.set(w * perMetreU, h * perMetreV);
+        tex.offset.set(fraction((along - w / 2) * perMetreU), fraction((centre.y - h / 2) * perMetreV));
+    }
+    return tex;
+}
+
 AFRAME.registerComponent("room-textures", {
     init: function () {
         this.el.addEventListener("loaded", function () {
-            const T = window.THREE || (window.AFRAME && window.AFRAME.THREE);
-            if (!T) return;
             const wallTex = makeGridTexture("#abafba", "rgba(0,0,0,0.12)", 12);
             const ceilingTex = makeGridTexture("#abafba", "rgba(0,0,0,0.14)", 10);
             const floorTex = makeGridTexture("#0f0f0f", "rgba(0,0,0,0.18)", 2);
-            ["wall-back", "wall-right", "wall-front"].forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el) applyTextureToEntity(el, wallTex);
+            document.querySelectorAll(".wall").forEach(function (el) {
+                applyTextureToEntity(el, surfaceTexture(wallTex, el, 1, 1.5, false));
             });
-            document.querySelectorAll("#wall-left .wall-piece").forEach(function (el) {
-                const w = Number(el.getAttribute("width")), h = Number(el.getAttribute("height"));
-                const pos = el.getAttribute("position");
-                const tex = wallTex.clone();
-                tex.needsUpdate = true;
-                tex.repeat.set(w, h * 1.5);
-                tex.offset.set(pos.x - w / 2 + 3, (pos.y - h / 2 + 2) * 1.5);
-                applyTextureToEntity(el, tex);
+            document.querySelectorAll(".ceiling").forEach(function (el) {
+                applyTextureToEntity(el, surfaceTexture(ceilingTex, el, 0.5, 1, true));
             });
-            const ceilingEl = document.getElementById("ceiling");
-            if (ceilingEl) applyTextureToEntity(ceilingEl, ceilingTex);
             document.querySelectorAll(".floor-tile").forEach(function (el) {
-                applyTextureToEntity(el, floorTex);
+                applyTextureToEntity(el, surfaceTexture(floorTex, el, 1, 1, true));
             });
         });
     }

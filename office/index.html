@@ -140,23 +140,150 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_B.obj"></a-asset-item>
             <a-asset-item id="ac-louver-mtl"
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/AirConditioner_B.mtl"></a-asset-item>
+            <a-asset-item id="whiteboard-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/WhiteBoard_Big.obj"></a-asset-item>
+            <a-asset-item id="whiteboard-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/WhiteBoard_Big.mtl"></a-asset-item>
+            <a-asset-item id="counter-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Office_CounterA1.obj"></a-asset-item>
+            <a-asset-item id="counter-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Office_CounterA1.mtl"></a-asset-item>
+            <a-asset-item id="coffee-machine-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/CoffeeMachine.obj"></a-asset-item>
+            <a-asset-item id="coffee-machine-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/CoffeeMachine.mtl"></a-asset-item>
+            <a-asset-item id="round-table-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Table_Circular.obj"></a-asset-item>
+            <a-asset-item id="round-table-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Table_Circular.mtl"></a-asset-item>
+            <a-asset-item id="side-chair-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Chair_A.obj"></a-asset-item>
+            <a-asset-item id="side-chair-mtl"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Chair_A.mtl"></a-asset-item>
         </a-assets>
 
-        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6" position="3 -0.4 -3"></a-box>
-        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6" position="-3 -0.4 -3"></a-box>
+        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6"
+            position="3 -0.4 -3"></a-box>
+        <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6"
+            position="-3 -0.4 -3"></a-box>
 
-        <a-box class="wall" collider id="wall-back" position="0 1.6 -5.99" width="12" height="4" depth="0.1" color="#abafba"></a-box>
-        <a-entity id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0">
-            <a-box class="wall-piece" collider position="-2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" collider position="2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" collider position="0 -1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
-            <a-box class="wall-piece" collider position="0 1.4 0" width="2.8" height="1.2" depth="0.1" color="#abafba"></a-box>
+        <a-entity id="wall-back" position="0 1.6 -5.99">
+            <a-box class="wall" collider position="-3.5 0 0" width="5" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="3.5 0 0" width="5" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="0 1.5 0" width="2" height="1" depth="0.1" color="#abafba"></a-box>
+            <a-entity class="door-trim" position="0 -1.6 0.065">
+                <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                <a-box position="0 2.64 0" width="2.16" height="0.08" depth="0.03" color="#7a7e88"></a-box>
+            </a-entity>
         </a-entity>
-        <a-box class="wall" collider id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4" depth="0.1"
+        <a-entity id="wall-left" position="-5.99 1.6 -3" rotation="0 90 0">
+            <a-box class="wall" collider position="-2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="2.2 0 0" width="1.6" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="0 -1.4 0" width="2.8" height="1.2" depth="0.1"
+                color="#abafba"></a-box>
+            <a-box class="wall" collider position="0 1.4 0" width="2.8" height="1.2" depth="0.1"
+                color="#abafba"></a-box>
+        </a-entity>
+        <a-box class="wall" collider id="wall-right" position="5.99 1.6 -3" rotation="0 -90 0" width="6" height="4"
+            depth="0.1" color="#abafba"></a-box>
+        <a-box class="wall" collider id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4"
+            depth="0.1" color="#abafba"></a-box>
+        <a-box class="ceiling" collider id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6"
             color="#abafba"></a-box>
-        <a-box class="wall" collider id="wall-front" position="0 1.6 0" rotation="0 0 0" width="12" height="4" depth="0.1"
-            color="#abafba"></a-box>
-        <a-box class="wall" collider id="ceiling" position="0 3.65 -3" width="12" height="0.1" depth="6" color="#abafba"></a-box>
+
+        <a-entity id="hallway" position="0 0 -7.5">
+            <a-box class="floor-tile" collider position="0 -0.4 0" width="2" height="0.1" depth="3"></a-box>
+            <a-box class="wall" collider position="-1.05 1.1 0.005" rotation="0 90 0" width="2.91" height="3"
+                depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="1.05 1.1 0.005" rotation="0 -90 0" width="2.91" height="3"
+                depth="0.1" color="#abafba"></a-box>
+            <a-box class="ceiling" collider position="0 2.65 0.005" width="2.2" height="0.1" depth="2.91"
+                color="#abafba"></a-box>
+            <a-entity class="ceiling-light" position="0 2.6 0" rotation="0 90 0">
+                <a-box width="1.24" height="0.06" depth="0.64" position="0 -0.03 0" color="#d6d6d6"></a-box>
+                <a-plane width="1.16" height="0.56" position="0 -0.061 0" rotation="90 0 0"
+                    material="shader: flat; color: #fff9ee"></a-plane>
+                <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-entity
+                    light="type: spot; color: #fff6e6; intensity: 1.1; distance: 6; decay: 1; angle: 85; penumbra: 0.7"
+                    position="0 -0.07 0" rotation="-90 0 0"></a-entity>
+            </a-entity>
+        </a-entity>
+
+        <a-entity id="lounge" position="0 0 -12">
+            <a-box class="floor-tile" collider position="0 -0.4 0" width="8" height="0.1" depth="6"></a-box>
+            <a-entity position="0 1.6 3">
+                <a-box class="wall" collider position="-2.5 0 0" width="3" height="4" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-box class="wall" collider position="2.5 0 0" width="3" height="4" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-box class="wall" collider position="0 1.5 0" width="2" height="1" depth="0.1"
+                    color="#abafba"></a-box>
+                <a-entity class="door-trim" position="0 -1.6 -0.065">
+                    <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
+                    <a-box position="0 2.64 0" width="2.16" height="0.08" depth="0.03" color="#7a7e88"></a-box>
+                </a-entity>
+            </a-entity>
+            <a-box class="wall" collider position="0 1.6 -3" width="8.1" height="4" depth="0.1" color="#abafba"></a-box>
+            <a-box class="wall" collider position="-4 1.6 0" rotation="0 90 0" width="6" height="4" depth="0.1"
+                color="#abafba"></a-box>
+            <a-box class="wall" collider position="4 1.6 0" rotation="0 -90 0" width="6" height="4" depth="0.1"
+                color="#abafba"></a-box>
+            <a-box class="ceiling" collider position="0 3.65 0" width="8" height="0.1" depth="6"
+                color="#abafba"></a-box>
+            <a-entity class="ceiling-light" position="-2 3.6 0" rotation="0 0 0">
+                <a-box width="1.24" height="0.06" depth="0.64" position="0 -0.03 0" color="#d6d6d6"></a-box>
+                <a-plane width="1.16" height="0.56" position="0 -0.061 0" rotation="90 0 0"
+                    material="shader: flat; color: #fff9ee"></a-plane>
+                <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-entity
+                    light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
+                    position="0 -0.07 0" rotation="-90 0 0"></a-entity>
+            </a-entity>
+            <a-entity class="ceiling-light" position="2 3.6 0" rotation="0 0 0">
+                <a-box width="1.24" height="0.06" depth="0.64" position="0 -0.03 0" color="#d6d6d6"></a-box>
+                <a-plane width="1.16" height="0.56" position="0 -0.061 0" rotation="90 0 0"
+                    material="shader: flat; color: #fff9ee"></a-plane>
+                <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
+                <a-entity
+                    light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
+                    position="0 -0.07 0" rotation="-90 0 0"></a-entity>
+            </a-entity>
+
+            <a-entity obj-model="obj: #whiteboard-obj; mtl: #whiteboard-mtl" position="1.8 1.5 -2.95"></a-entity>
+            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 -0.5"
+                rotation="0 -90 0"></a-entity>
+            <a-entity collider obj-model="obj: #counter-obj; mtl: #counter-mtl" position="3.55 -0.35 0.5"
+                rotation="0 -90 0"></a-entity>
+            <a-entity obj-model="obj: #coffee-machine-obj; mtl: #coffee-machine-mtl" position="3.6 0.6 -0.5"
+                rotation="0 -90 0"></a-entity>
+            <a-entity collider obj-model="obj: #round-table-obj; mtl: #round-table-mtl"
+                position="-2.6 -0.35 1"></a-entity>
+            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="-2.6 -0.35 1.75"
+                rotation="0 180 0"></a-entity>
+            <a-entity obj-model="obj: #side-chair-obj; mtl: #side-chair-mtl" position="-3.35 -0.35 1"
+                rotation="0 90 0"></a-entity>
+            <a-entity position="3.7 -0.4 -2.25">
+                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
+                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+            </a-entity>
+            <a-entity position="3.7 -0.4 2.25">
+                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
+                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+            </a-entity>
+            <a-entity position="-3.7 -0.4 -2.25">
+                <a-entity obj-model="obj: #pot-obj; mtl: #pot-mtl"></a-entity>
+                <a-entity obj-model="obj: #bamboo-obj; mtl: #bamboo-mtl" position="0 0.15 0" scale="1 1.5 1"></a-entity>
+            </a-entity>
+        </a-entity>
 
         <a-entity light="type: ambient; color: #ffffff; intensity: 0.6"></a-entity>
         <a-entity class="ceiling-light" position="-3 3.6 -3">
@@ -166,7 +293,8 @@
             <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
-            <a-entity light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+            <a-entity
+                light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
                 position="0 -0.07 0" rotation="-90 0 0"></a-entity>
         </a-entity>
         <a-entity class="ceiling-light" position="3 3.6 -3">
@@ -176,16 +304,17 @@
             <a-box width="1.16" height="0.012" depth="0.02" position="0 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
-            <a-entity light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+            <a-entity
+                light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
                 position="0 -0.07 0" rotation="-90 0 0"></a-entity>
         </a-entity>
 
-        <a-entity id="painting-frame" obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-2 2 -5.9" rotation="0 0 0"
-            scale="4 4 4"></a-entity>
-        <a-box id="painting-background" position="-2 2 -5.87" width="2.5" height="2.5" depth="0.01"
+        <a-entity id="painting-frame" obj-model="obj: #painting-obj; mtl: #painting-mtl" position="-3.2 2 -5.9"
+            rotation="0 0 0" scale="4 4 4"></a-entity>
+        <a-box id="painting-background" position="-3.2 2 -5.87" width="2.5" height="2.5" depth="0.01"
             color="#ffffff"></a-box>
-        <a-image id="painting" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png" position="-2 2 -5.85"
-            width="2" height="2"></a-image>
+        <a-image id="painting" src="VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png"
+            position="-3.2 2 -5.85" width="2" height="2"></a-image>
 
         <a-entity id="window" position="-5.93 1.6 -3" rotation="0 90 0">
             <a-plane id="window-glass" width="2.8" height="1.6"
