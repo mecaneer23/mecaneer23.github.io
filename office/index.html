@@ -306,10 +306,18 @@
                 this.closedY = this.slats.map((slat) => slat.position.y);
                 this.railStart = this.bottomRail.position.y;
                 this.railEnd = d.top - (count + 1) * d.stackGap;
-                this.setTilt(d.closedTilt);
-                this.openedAt = null;
-                const open = () => { this.openedAt = this.el.sceneEl.time / 1000 + 0.3; };
-                this.el.parentNode.addEventListener("window-view-ready", open, { once: true });
+                this.duration = d.tiltTime + d.pause + d.raiseTime;
+                this.progress = 0;
+                this.direction = 0;
+                this.canToggle = false;
+                this.applyProgress();
+                this.el.parentNode.addEventListener("window-view-ready", () => {
+                    setTimeout(() => { this.direction = 1; }, 300);
+                }, { once: true });
+                this.el.addEventListener("click", () => {
+                    if (!this.canToggle) return;
+                    this.direction = this.direction ? -this.direction : (this.progress > 0 ? -1 : 1);
+                });
             },
             matchAirConditioner: function () {
                 const ac = document.getElementById("air-conditioner");
@@ -337,10 +345,17 @@
                 const angle = degrees * Math.PI / 180;
                 for (const slat of this.slats) slat.rotation.x = angle;
             },
-            tick: function (time) {
-                if (this.openedAt === null) return;
-                const d = this.data, t = time / 1000 - this.openedAt;
-                if (t < 0) return;
+            tick: function (time, delta) {
+                if (!this.direction) return;
+                this.progress = Math.min(Math.max(this.progress + this.direction * delta / 1000, 0), this.duration);
+                this.applyProgress();
+                if (this.progress === 0 || this.progress === this.duration) {
+                    if (this.progress === this.duration) this.canToggle = true;
+                    this.direction = 0;
+                }
+            },
+            applyProgress: function () {
+                const d = this.data, t = this.progress;
                 const ease = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
                 this.setTilt(d.closedTilt * (1 - ease(Math.min(t / d.tiltTime, 1))));
                 const raise = ease(Math.min(Math.max((t - d.tiltTime - d.pause) / d.raiseTime, 0), 1));
@@ -350,7 +365,6 @@
                 this.slats.forEach((slat, i) => {
                     slat.position.y = Math.max(this.closedY[i], railY + (count - i) * d.stackGap);
                 });
-                if (raise >= 1) this.openedAt = null;
             }
         });
 
