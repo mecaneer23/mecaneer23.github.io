@@ -1,11 +1,11 @@
 const GALLERY_THEMES = {
-    light: { text: "#333333", background: "#ffffff", card: "#e5e5e5", accent: "#73afeb", floor: "#cfcfd3", ceiling: "#f4f4f4" },
-    dark: { text: "#ededee", background: "#30343F", card: "#1E2129", accent: "#0863bf", floor: "#1E2129", ceiling: "#3a3e4a" }
+    light: { text: "#333333", gray: "#4a4a4a", background: "#ffffff", card: "#e5e5e5", accent: "#73afeb", floor: "#cfcfd3", ceiling: "#f4f4f4" },
+    dark: { text: "#ededee", gray: "#b2b2b2", background: "#30343F", card: "#1E2129", accent: "#0863bf", floor: "#1E2129", ceiling: "#3a3e4a" }
 };
 const GALLERY_FONT = '"Bahnschrift", "Arial", sans-serif';
 const GALLERY_PIXELS_PER_METRE = 400;
 const GALLERY_CARD_WIDTH = 1.1;
-const GALLERY_SHADOW = 24;
+const WALL_ITEM_DEPTH = 0.03;
 
 function galleryTheme() {
     let scheme = null;
@@ -72,18 +72,12 @@ function drawPortfolioCard(project, image, theme) {
     const height = Math.ceil(textTop + textHeight + languageHeight + 26 + pad);
 
     const canvas = document.createElement("canvas");
-    canvas.width = width + GALLERY_SHADOW * 2;
-    canvas.height = height + GALLERY_SHADOW * 2;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.translate(GALLERY_SHADOW, GALLERY_SHADOW);
-    ctx.save();
-    ctx.shadowColor = "rgba(0, 0, 0, 0.2)";
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 8;
     roundedRect(ctx, 0, 0, width, height, 39);
     ctx.fillStyle = theme.card;
     ctx.fill();
-    ctx.restore();
 
     if (image) {
         ctx.save();
@@ -112,17 +106,40 @@ function drawPortfolioCard(project, image, theme) {
     return canvas;
 }
 
-function drawGalleryText(text, size, colour, weight) {
+function drawGalleryText(text, size, colour, weight, underline) {
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.font = `${weight} ${size}px ${GALLERY_FONT}`;
+    const textWidth = Math.ceil(ctx.measureText(text).width);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(ctx.measureText(text).width) + 8;
-    canvas.height = Math.ceil(size * 1.3);
+    canvas.width = textWidth + 8;
+    canvas.height = Math.ceil(size * 1.45);
     const draw = canvas.getContext("2d");
     draw.font = `${weight} ${size}px ${GALLERY_FONT}`;
     draw.fillStyle = colour;
     draw.textBaseline = "middle";
-    draw.fillText(text, 4, canvas.height / 2);
+    draw.fillText(text, 4, size * 0.65);
+    if (underline) {
+        draw.fillStyle = underline;
+        draw.fillRect(4, size * 1.2, textWidth, Math.max(2, size * 0.07));
+    }
+    return canvas;
+}
+
+function drawGalleryButton(text, size, background, colour) {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = `bold ${size}px ${GALLERY_FONT}`;
+    const pad = Math.round(size * 0.6);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(ctx.measureText(text).width) + pad * 2;
+    canvas.height = Math.ceil(size * 1.2) + pad * 2;
+    const draw = canvas.getContext("2d");
+    roundedRect(draw, 0, 0, canvas.width, canvas.height, pad);
+    draw.fillStyle = background;
+    draw.fill();
+    draw.font = `bold ${size}px ${GALLERY_FONT}`;
+    draw.fillStyle = colour;
+    draw.textBaseline = "middle";
+    draw.fillText(text, pad, canvas.height / 2);
     return canvas;
 }
 
@@ -134,6 +151,88 @@ function canvasPlane(canvas, metresPerPixel) {
     const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
     return new THREE.Mesh(geometry, material);
 }
+
+function roundedShape(width, height, radius) {
+    const x = -width / 2;
+    const y = -height / 2;
+    const r = Math.min(radius, width / 2, height / 2);
+    const shape = new THREE.Shape();
+    shape.moveTo(x + r, y);
+    shape.lineTo(x + width - r, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + r);
+    shape.lineTo(x + width, y + height - r);
+    shape.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+    shape.lineTo(x + r, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - r);
+    shape.lineTo(x, y + r);
+    shape.quadraticCurveTo(x, y, x + r, y);
+    return shape;
+}
+
+function wallSlab(canvas, metresPerPixel, radiusPixels, colour) {
+    const width = canvas.width * metresPerPixel;
+    const height = canvas.height * metresPerPixel;
+    const body = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(roundedShape(width, height, radiusPixels * metresPerPixel), {
+            depth: WALL_ITEM_DEPTH,
+            bevelEnabled: false,
+            curveSegments: 6
+        }),
+        [new THREE.MeshBasicMaterial({ visible: false }), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9 })]
+    );
+    const face = canvasPlane(canvas, metresPerPixel);
+    face.position.z = WALL_ITEM_DEPTH;
+    face.material.polygonOffset = true;
+    face.material.polygonOffsetFactor = -2;
+    face.material.polygonOffsetUnits = -2;
+    const group = new THREE.Group();
+    group.add(body, face);
+    return group;
+}
+
+function attachObject(el, object) {
+    if (el.hasLoaded) el.setObject3D("mesh", object);
+    else el.addEventListener("loaded", () => el.setObject3D("mesh", object), { once: true });
+}
+
+const WALL_LINK_METHODS = {
+    initLinks: function () {
+        this.links = [];
+        this.hovered = null;
+        this.onClick = this.onClick.bind(this);
+        document.addEventListener("click", this.onClick);
+    },
+    removeLinks: function () {
+        document.removeEventListener("click", this.onClick);
+    },
+    linkUnderCrosshair: function () {
+        const cursor = this.data.cursor;
+        const raycaster = cursor && cursor.components.raycaster;
+        if (!raycaster) return null;
+        const nearest = raycaster.intersections[0];
+        if (!nearest || nearest.distance > this.data.reach) return null;
+        let target = nearest.object;
+        while (target) {
+            const link = this.links.find((entry) => entry.el.object3D === target);
+            if (link) return link;
+            target = target.parent;
+        }
+        return null;
+    },
+    onClick: function (evt) {
+        if (evt.button !== 0 || !document.pointerLockElement) return;
+        const link = this.linkUnderCrosshair();
+        if (!link) return;
+        window.open(link.href, "_blank", "noopener");
+    },
+    tickLinks: function () {
+        const link = this.linkUnderCrosshair();
+        if (link === this.hovered) return;
+        if (this.hovered) this.hovered.el.object3D.scale.set(1, 1, 1);
+        if (link) link.el.object3D.scale.set(1.04, 1.04, 1);
+        this.hovered = link;
+    }
+};
 
 async function fetchPortfolio(url) {
     const response = await fetch(url);
@@ -191,6 +290,7 @@ AFRAME.registerComponent("gallery-rail", {
 AFRAME.registerComponent("gallery-sign", {});
 
 AFRAME.registerComponent("portfolio-gallery", {
+    ...WALL_LINK_METHODS,
     schema: {
         source: { type: "string", default: "../portfolio/" },
         user: { type: "string", default: "mecaneer23" },
@@ -200,15 +300,12 @@ AFRAME.registerComponent("portfolio-gallery", {
     },
     init: function () {
         this.theme = galleryTheme();
-        this.links = [];
-        this.hovered = null;
+        this.initLinks();
         this.paintSurfaces();
-        this.onClick = this.onClick.bind(this);
-        document.addEventListener("click", this.onClick);
         this.build();
     },
     remove: function () {
-        document.removeEventListener("click", this.onClick);
+        this.removeLinks();
     },
     paintSurfaces: function () {
         const paint = (selector, colour) => {
@@ -255,10 +352,9 @@ AFRAME.registerComponent("portfolio-gallery", {
         projects.forEach(async (project, i) => {
             const image = project.image ? await loadGalleryImage(project.image) : null;
             const canvas = drawPortfolioCard(project, image, this.theme);
-            const metresPerPixel = GALLERY_CARD_WIDTH / (canvas.width - GALLERY_SHADOW * 2);
             const el = document.createElement("a-entity");
-            el.setAttribute("position", { x: (i - (projects.length - 1) / 2) * spacing, y: 0, z: 0.02 });
-            el.addEventListener("loaded", () => el.setObject3D("mesh", canvasPlane(canvas, metresPerPixel)), { once: true });
+            el.setAttribute("position", { x: (i - (projects.length - 1) / 2) * spacing, y: 0, z: -0.015 });
+            attachObject(el, wallSlab(canvas, GALLERY_CARD_WIDTH / canvas.width, 39, this.theme.card));
             rail.appendChild(el);
             this.links.push({ el, href: project.href });
         });
@@ -266,50 +362,24 @@ AFRAME.registerComponent("portfolio-gallery", {
     addHeading: function (rail, text, height) {
         const canvas = drawGalleryText(text, 64, this.theme.text, "bold");
         const el = document.createElement("a-entity");
-        el.setAttribute("position", { x: 0, y: height, z: 0.02 });
-        el.addEventListener("loaded", () => el.setObject3D("mesh", canvasPlane(canvas, 0.2 / 64)), { once: true });
+        el.setAttribute("position", { x: 0, y: height, z: 0.002 });
+        attachObject(el, canvasPlane(canvas, 0.2 / 64));
         rail.appendChild(el);
     },
     addLink: function (rail, link, height) {
-        const canvas = drawGalleryText(link.text, 48, this.theme.accent, "bold");
+        const canvas = drawGalleryButton(link.text, 40, this.theme.card, this.theme.accent);
         const el = document.createElement("a-entity");
-        el.setAttribute("position", { x: 0, y: height, z: 0.02 });
-        el.addEventListener("loaded", () => el.setObject3D("mesh", canvasPlane(canvas, 0.14 / 48)), { once: true });
+        el.setAttribute("position", { x: 0, y: height, z: -0.015 });
+        attachObject(el, wallSlab(canvas, 0.12 / 40, 24, this.theme.card));
         rail.appendChild(el);
         this.links.push({ el, href: link.href });
     },
     addSign: function () {
         const sign = this.el.querySelector("[gallery-sign]");
         if (!sign) return;
-        const canvas = drawGalleryText(this.data.title, 96, "#2f3440", "bold");
-        sign.addEventListener("loaded", () => sign.setObject3D("mesh", canvasPlane(canvas, 0.3 / 96)), { once: true });
-        if (sign.hasLoaded) sign.setObject3D("mesh", canvasPlane(canvas, 0.3 / 96));
-    },
-    linkUnderCrosshair: function () {
-        const cursor = this.data.cursor;
-        const raycaster = cursor && cursor.components.raycaster;
-        if (!raycaster) return null;
-        const nearest = raycaster.intersections[0];
-        if (!nearest || nearest.distance > this.data.reach) return null;
-        let target = nearest.object;
-        while (target) {
-            const link = this.links.find((entry) => entry.el.object3D === target);
-            if (link) return link;
-            target = target.parent;
-        }
-        return null;
-    },
-    onClick: function (evt) {
-        if (evt.button !== 0 || !document.pointerLockElement) return;
-        const link = this.linkUnderCrosshair();
-        if (!link) return;
-        window.open(link.href, "_blank", "noopener");
+        attachObject(sign, canvasPlane(drawGalleryText(this.data.title, 96, "#2f3440", "bold"), 0.3 / 96));
     },
     tick: function () {
-        const link = this.linkUnderCrosshair();
-        if (link === this.hovered) return;
-        if (this.hovered) this.hovered.el.object3D.scale.set(1, 1, 1);
-        if (link) link.el.object3D.scale.set(1.04, 1.04, 1);
-        this.hovered = link;
+        this.tickLinks();
     }
 });
