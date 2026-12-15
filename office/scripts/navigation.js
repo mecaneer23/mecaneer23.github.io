@@ -14,6 +14,10 @@ function standUpDuringZoom() {
     requestAnimationFrame(step);
 }
 
+function returnUrl() {
+    return new URLSearchParams(window.location.search).get("return") || "/index.html";
+}
+
 function returnToPage() {
     const cameraRig = document.getElementById("camera-rig");
     if (cameraRig) {
@@ -26,7 +30,7 @@ function returnToPage() {
         cameraRig.emit("start-zoom-in");
         standUpDuringZoom();
         cameraRig.addEventListener("animationcomplete", () => {
-            window.location.href = (new URLSearchParams(window.location.search)).get("return") || "/index.html";
+            window.location.href = returnUrl();
         }, { once: true });
     }
 }

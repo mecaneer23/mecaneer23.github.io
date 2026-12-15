@@ -17,6 +17,49 @@
         .a-enter-vr-button {
             display: none !important;
         }
+
+        #wasted {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            visibility: hidden;
+            backdrop-filter: grayscale(0) brightness(1);
+            transition: backdrop-filter 1.2s ease-out;
+        }
+
+        #wasted.shown {
+            visibility: visible;
+            backdrop-filter: grayscale(1) brightness(0.75) contrast(1.1);
+        }
+
+        #wasted .band {
+            width: 100%;
+            padding: 0.15em 0;
+            text-align: center;
+            font: 700 clamp(56px, 12vw, 140px) Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+            letter-spacing: 0.04em;
+            color: #a3171b;
+            -webkit-text-stroke: 0.03em #000;
+            text-shadow: 0 0.04em 0.08em rgba(0, 0, 0, 0.6);
+            background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.6) 20%, rgba(0, 0, 0, 0.6) 80%, transparent);
+            opacity: 0;
+            transform: scale(1.25);
+        }
+
+        #wasted.shown .band {
+            animation: wasted-in 0.5s 0.7s ease-out forwards;
+        }
+
+        @keyframes wasted-in {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
     </style>
 </head>
 
@@ -222,7 +265,8 @@
                 scale="0.5 1 0.5"></a-entity>
         </a-entity>
 
-        <a-entity id="camera-rig" position="0 -0.3 -3.13" rotation="0 0 0" player-movement position-display
+        <a-entity id="camera-rig" position="0 -0.3 -3.13" rotation="0 0 0" player-movement wasted-on-fall
+            position-display
             animation__zoomout="property: position; to: 0 0 -2.2; dur: 1500; easing: easeOutQuad; startEvents: start-zoom-out"
             animation__zoomin="property: position; to: 0 -0.3 -2.9; dur: 1000; easing: easeOutQuad; startEvents: start-zoom-in">
             <a-camera id="main-camera" look-controls="pointerLockEnabled:true">
@@ -243,7 +287,11 @@
     <script src="scripts/collision.js"></script>
     <script src="scripts/player-movement.js"></script>
     <script src="scripts/navigation.js"></script>
+    <script src="scripts/wasted.js"></script>
 
+    <div id="wasted">
+        <div class="band">WASTED</div>
+    </div>
 </body>
 
 </html>
