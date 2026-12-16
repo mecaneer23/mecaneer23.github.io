@@ -67,6 +67,11 @@ AFRAME.registerComponent("player-movement", {
         if (k === "ShiftLeft" || k === "ShiftRight") this.keys.shift = false;
     },
     tick: function (time, delta) {
+        if (this.el.is("intro")) {
+            const introCamera = this.el.sceneEl && this.el.sceneEl.camera && this.el.sceneEl.camera.el;
+            if (introCamera) introCamera.object3D.position.y = STANDING_EYE_HEIGHT + this.currentCrouchOffset;
+            return;
+        }
         const dt = Math.min((delta || 16) / 1000, 0.1);
         const d = this.data;
         const obj = this.el.object3D;

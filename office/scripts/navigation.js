@@ -61,13 +61,12 @@ if (sceneEl) {
 
         const cameraRig = document.getElementById("camera-rig");
         if (cameraRig) {
-            const playerMovement = cameraRig.components["player-movement"];
-            if (playerMovement) playerMovement.pause();
+            cameraRig.addState("intro");
 
-            cameraRig.emit("start-zoom-out");
+            (window.officeSplash || Promise.resolve()).then(() => cameraRig.emit("start-zoom-out"));
 
             function resumeMovement() {
-                if (playerMovement) playerMovement.play();
+                cameraRig.removeState("intro");
                 cameraRig.removeEventListener("animationcomplete", resumeMovement, { once: true });
             }
 

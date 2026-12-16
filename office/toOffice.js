@@ -19,7 +19,9 @@ async function takeAndStoreScreenshot() {
 }
 
 
-async function toOffice() {
+async function toOffice(showControls = false) {
+    if (showControls === true) sessionStorage.setItem("officeShowControls", "1");
+    else sessionStorage.removeItem("officeShowControls");
     localStorage.setItem("backgroundColor", getComputedStyle(document.body).backgroundColor);
     await takeAndStoreScreenshot();
     document.body.style.opacity = 0;
