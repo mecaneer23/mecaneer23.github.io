@@ -174,6 +174,34 @@ function drawSkills(items, theme) {
     return canvas;
 }
 
+const RESUME_ROOM = {
+    westX: -5.86,
+    northZ: -5.3,
+    doorSouthZ: -0.3,
+    minWidth: 11.91,
+    minDepth: 10.6,
+    wallThickness: 0.1,
+    railInset: 0.02,
+    railY: 1.45,
+    cornerMargin: 0.3,
+    sectionGap: 0.25,
+    lightSpacing: 6
+};
+
+function resumeWallNeeds(sections, walls, spacing) {
+    const needs = { north: [], far: [], south: [] };
+    sections.forEach((section, index) => {
+        const wall = needs[walls[index]] ? walls[index] : "south";
+        needs[wall].push({ index, length: section.cards.length * spacing });
+    });
+    return needs;
+}
+
+function resumeWallLength(entries) {
+    if (!entries.length) return 0;
+    return entries.reduce((sum, entry) => sum + entry.length, 0) + RESUME_ROOM.sectionGap * (entries.length - 1) + RESUME_ROOM.cornerMargin * 2;
+}
+
 AFRAME.registerComponent("resume-room", {
     ...WALL_LINK_METHODS,
     schema: {
@@ -182,7 +210,9 @@ AFRAME.registerComponent("resume-room", {
         player: { type: "selector", default: "#camera-rig" },
         reach: { type: "number", default: 3 },
         maxCardHeight: { type: "number", default: 2.7 },
-        buildBeyondX: { type: "number", default: 2 }
+        buildBeyondX: { type: "number", default: 2 },
+        spacing: { type: "number", default: 2.1 },
+        walls: { type: "array", default: ["north", "far", "south", "south"] }
     },
     init: function () {
         this.theme = galleryTheme();
@@ -194,6 +224,73 @@ AFRAME.registerComponent("resume-room", {
         paint(".gallery-wall", this.theme.background);
         paint(".gallery-floor", this.theme.floor);
         paint(".gallery-ceiling", this.theme.ceiling);
+        this.resume = fetchResume(new URL(this.data.source, window.location.href).href).then((resume) => {
+            this.layout(resume);
+            return resume;
+        });
+        this.resume.catch(() => {});
+    },
+    part: function (name) {
+        return this.el.querySelector(`[data-room-part="${name}"]`);
+    },
+    setBox: function (name, position, size) {
+        const el = this.part(name);
+        if (!el) return;
+        el.setAttribute("position", position);
+        el.setAttribute("width", size.width);
+        el.setAttribute("depth", size.depth);
+        const collider = el.components.collider;
+        if (collider) collider.stale = true;
+    },
+    layout: function (resume) {
+        const r = RESUME_ROOM, t = r.wallThickness;
+        const needs = resumeWallNeeds(resume.sections, this.data.walls, this.data.spacing);
+        const width = Math.max(r.minWidth, resumeWallLength(needs.north), resumeWallLength(needs.south));
+        const depth = Math.max(r.minDepth, resumeWallLength(needs.far));
+        const x0 = r.westX, z0 = r.northZ, x1 = x0 + width, z1 = z0 + depth;
+        const cx = (x0 - t + x1 + t) / 2, cz = (z0 + z1) / 2;
+        const outerWidth = width + 2 * t, outerDepth = depth + 2 * t;
+        this.setBox("floor", { x: cx, y: -0.4, z: cz }, { width: outerWidth, depth: outerDepth });
+        this.setBox("ceiling", { x: cx, y: 3.65, z: cz }, { width: outerWidth, depth: outerDepth });
+        this.setBox("north", { x: cx, y: 1.6, z: z0 - t / 2 }, { width: outerWidth, depth: t });
+        this.setBox("south", { x: cx, y: 1.6, z: z1 + t / 2 }, { width: outerWidth, depth: t });
+        this.setBox("far", { x: x1 + t / 2, y: 1.6, z: cz }, { width: t, depth: outerDepth });
+        const westSouthLength = z1 + t - r.doorSouthZ;
+        this.setBox("west-south", { x: x0 - t / 2, y: 1.6, z: r.doorSouthZ + westSouthLength / 2 }, { width: t, depth: westSouthLength });
+        const titleRail = this.part("title-rail");
+        if (titleRail) titleRail.setAttribute("position", { x: x0 + 0.02, y: r.railY, z: (r.doorSouthZ + z1) / 2 });
+        this.placeLights(cx, cz, width);
+        this.rails = [];
+        const inset = r.railInset;
+        const addRails = (entries, wallLength, place) => {
+            let along = (wallLength - resumeWallLength(entries)) / 2 + r.cornerMargin;
+            for (const entry of entries) {
+                const rail = document.createElement("a-entity");
+                const centre = along + entry.length / 2;
+                const { position, rotation } = place(centre);
+                rail.setAttribute("position", position);
+                rail.setAttribute("rotation", rotation);
+                this.el.appendChild(rail);
+                this.rails.push({ rail, index: entry.index, length: entry.length });
+                along += entry.length + r.sectionGap;
+            }
+        };
+        addRails(needs.north, width, (a) => ({ position: { x: x0 + a, y: r.railY, z: z0 + inset }, rotation: "0 0 0" }));
+        addRails(needs.far, depth, (a) => ({ position: { x: x1 - inset, y: r.railY, z: z0 + a }, rotation: "0 -90 0" }));
+        addRails(needs.south, width, (a) => ({ position: { x: x1 - a, y: r.railY, z: z1 - inset }, rotation: "0 180 0" }));
+        if (typeof requestShadowUpdate === "function") requestShadowUpdate(2);
+    },
+    placeLights: function (cx, cz, width) {
+        const lights = [...this.el.querySelectorAll(":scope > .ceiling-light")];
+        const count = Math.max(lights.length, Math.ceil(width / RESUME_ROOM.lightSpacing));
+        while (lights.length < count) {
+            const copy = lights[0].cloneNode(true);
+            this.el.appendChild(copy);
+            lights.push(copy);
+        }
+        lights.forEach((light, i) => {
+            light.setAttribute("position", { x: cx + (i - (count - 1) / 2) * (width / count), y: 3.6, z: cz });
+        });
     },
     remove: function () {
         this.removeLinks();
@@ -201,21 +298,23 @@ AFRAME.registerComponent("resume-room", {
     build: async function () {
         let resume;
         try {
-            resume = await fetchResume(new URL(this.data.source, window.location.href).href);
+            resume = await this.resume;
         } catch (error) {
             return;
         }
-        let cardIndex = 0;
         for (const rail of this.el.querySelectorAll("[gallery-rail]")) {
             const config = rail.getAttribute("gallery-rail");
             if (config.section === "title") this.buildTitle(rail, resume);
             else if (config.section === "skills") this.buildSkills(rail, resume.skills);
-            else {
-                const section = resume.sections[Number(config.section)];
-                if (!section) continue;
-                this.hangCards(rail, section, { ...config, maxHeight: this.data.maxCardHeight }, cardIndex);
-                cardIndex += section.cards.length;
-            }
+        }
+        const offsets = [];
+        resume.sections.reduce((count, section, i) => {
+            offsets[i] = count;
+            return count + section.cards.length;
+        }, 0);
+        for (const { rail, index, length } of this.rails) {
+            const config = { length, spacing: this.data.spacing, maxHeight: this.data.maxCardHeight };
+            this.hangCards(rail, resume.sections[index], config, offsets[index]);
         }
     },
     place: function (rail, object, x, y, href) {
