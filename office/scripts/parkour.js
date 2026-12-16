@@ -51,6 +51,40 @@ function makePlatformMesh(platform, colour) {
     return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
 
+const PARKOUR_FLOOR_Y = -0.35;
+const PARKOUR_BLOB_HEIGHT = 8;
+let parkourBlobTexture = null;
+
+function blobTexture() {
+    if (parkourBlobTexture) return parkourBlobTexture;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, "rgba(0, 0, 0, 1)");
+    gradient.addColorStop(0.55, "rgba(0, 0, 0, 0.55)");
+    gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 128, 128);
+    parkourBlobTexture = new THREE.CanvasTexture(canvas);
+    return parkourBlobTexture;
+}
+
+function makeBlobShadow(platform) {
+    const height = platform.top - PARKOUR_FLOOR_Y;
+    if (height >= PARKOUR_BLOB_HEIGHT) return null;
+    const fade = 1 - height / PARKOUR_BLOB_HEIGHT;
+    const spread = 1.25 + height * 0.08;
+    const blob = new THREE.Mesh(
+        new THREE.PlaneGeometry(platform.width * spread + 0.3, platform.depth * spread + 0.3),
+        new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, opacity: 0.5 * fade, depthWrite: false })
+    );
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = PARKOUR_FLOOR_Y + 0.004 - (platform.top - PARKOUR_THICKNESS / 2);
+    blob.renderOrder = 1;
+    return blob;
+}
+
 AFRAME.registerComponent("parkour-course", {
     schema: {
         player: { type: "selector", default: "#camera-rig" },
@@ -99,10 +133,11 @@ AFRAME.registerComponent("parkour-course", {
     },
     hide: function (platform) {
         if (!platform.el) return;
-        const mesh = platform.el.getObject3D("mesh");
-        if (mesh) {
-            mesh.geometry.dispose();
-            mesh.material.dispose();
+        for (const key of ["mesh", "blob"]) {
+            const object = platform.el.getObject3D(key);
+            if (!object) continue;
+            object.geometry.dispose();
+            object.material.dispose();
         }
         if (platform.el.parentNode) platform.el.parentNode.removeChild(platform.el);
         platform.el = null;
@@ -112,7 +147,11 @@ AFRAME.registerComponent("parkour-course", {
         const el = document.createElement("a-entity");
         el.setAttribute("position", { x: platform.x, y: platform.top - PARKOUR_THICKNESS / 2, z: platform.z });
         el.setAttribute("collider", "");
-        el.addEventListener("loaded", () => el.setObject3D("mesh", makePlatformMesh(platform, new THREE.Color(platform.colour))), { once: true });
+        el.addEventListener("loaded", () => {
+            el.setObject3D("mesh", makePlatformMesh(platform, new THREE.Color(platform.colour)));
+            const blob = makeBlobShadow(platform);
+            if (blob) el.setObject3D("blob", blob);
+        }, { once: true });
         this.el.appendChild(el);
         platform.el = el;
     },

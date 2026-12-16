@@ -168,7 +168,8 @@
 
 <body>
 
-    <a-scene renderer="antialias:true; colorManagement:true" tabindex="0" style="outline: none;" room-textures>
+    <a-scene renderer="antialias:true; colorManagement:true" shadow="type: pcfsoft; autoUpdate: false" static-shadows
+        tabindex="0" style="outline: none;" room-textures>
 
         <a-assets>
             <a-asset-item id="desk-obj"
@@ -405,7 +406,7 @@
                 <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
                 <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
                 <a-entity
-                    light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
+                    class="shadow-caster" light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
                     position="0 -0.07 0" rotation="-90 0 0"></a-entity>
             </a-entity>
             <a-entity class="ceiling-light" position="2 3.6 0" rotation="0 0 0">
@@ -416,7 +417,7 @@
                 <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
                 <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
                 <a-entity
-                    light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
+                    class="shadow-caster" light="type: spot; color: #fff6e6; intensity: 1.1; distance: 10; decay: 1; angle: 85; penumbra: 0.7"
                     position="0 -0.07 0" rotation="-90 0 0"></a-entity>
             </a-entity>
 
@@ -580,7 +581,7 @@
             <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-entity
-                light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+                class="shadow-caster" light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
                 position="0 -0.07 0" rotation="-90 0 0"></a-entity>
         </a-entity>
         <a-entity class="ceiling-light" position="3 3.6 -3">
@@ -591,7 +592,7 @@
             <a-box width="0.02" height="0.012" depth="0.56" position="-0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-box width="0.02" height="0.012" depth="0.56" position="0.29 -0.066 0" color="#bdbdbd"></a-box>
             <a-entity
-                light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
+                class="shadow-caster" light="type: spot; color: #fff6e6; intensity: 1.1; distance: 0; decay: 1; angle: 85; penumbra: 0.7"
                 position="0 -0.07 0" rotation="-90 0 0"></a-entity>
         </a-entity>
 
@@ -730,6 +731,7 @@
     </div>
 
     <script src="scripts/splash.js"></script>
+    <script src="scripts/shadows.js"></script>
     <script src="scripts/window-view.js"></script>
     <script src="scripts/window-blinds.js"></script>
     <script src="scripts/room-textures.js"></script>

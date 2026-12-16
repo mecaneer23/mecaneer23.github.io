@@ -82,6 +82,7 @@ AFRAME.registerComponent("window-blinds", {
         if (!this.direction) return;
         this.progress = Math.min(Math.max(this.progress + this.direction * delta / 1000, 0), this.duration);
         this.applyProgress();
+        requestShadowUpdate(2);
         if (this.progress === 0 || this.progress === this.duration) {
             if (this.progress === this.duration) this.canToggle = true;
             this.direction = 0;

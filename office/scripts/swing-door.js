@@ -108,6 +108,7 @@ AFRAME.registerComponent("swing-door", {
         const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
         this.angle = t >= 1 ? this.to : this.from + (this.to - this.from) * eased;
         this.pivotEl.object3D.rotation.y = this.angle;
+        requestShadowUpdate(2);
     }
 });
 
