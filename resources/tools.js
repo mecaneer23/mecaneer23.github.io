@@ -32,6 +32,19 @@ function spinLikeATop(event) {
     }, 10);
 }
 
+function isMobileDevice() {
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean") {
+        return navigator.userAgentData.mobile;
+    }
+    return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+function hideOfficeButtonOnMobile() {
+    if (!isMobileDevice()) return;
+    const officeItem = document.querySelector(".office-li");
+    if (officeItem) officeItem.style.display = "none";
+}
+
 function initBackToTop() {
     const backToTopButton = document.getElementById("back-to-top");
     if (backToTopButton == null) return;
@@ -486,6 +499,7 @@ function load() {
         window.addEventListener("keyup", handleKeyPress);
         window.addEventListener("keydown", handleKeyPress);
         initBackToTop();
+        hideOfficeButtonOnMobile();
         window.addEventListener("scroll", handleScroll);
         updateTitle();
         refreshNavbar();
