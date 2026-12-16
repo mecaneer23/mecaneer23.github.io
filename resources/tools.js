@@ -39,6 +39,27 @@ function isMobileDevice() {
     return /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 }
 
+function setOfficeButtonLoading(button, loading) {
+    button.classList.toggle("loading", loading);
+    if (loading) button.setAttribute("aria-busy", "true");
+    else button.removeAttribute("aria-busy");
+}
+
+function openOfficeFromNav(button) {
+    if (button.classList.contains("loading") || typeof window.toOffice !== "function") return;
+    setOfficeButtonLoading(button, true);
+    Promise.resolve(window.toOffice(true)).catch((error) => {
+        console.error("Could not open the 3D office", error);
+        setOfficeButtonLoading(button, false);
+    });
+}
+
+window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    document.body.style.opacity = "";
+    document.querySelectorAll(".office-button.loading").forEach((button) => setOfficeButtonLoading(button, false));
+});
+
 function hideOfficeButtonOnMobile() {
     if (!isMobileDevice()) return;
     const officeItem = document.querySelector(".office-li");

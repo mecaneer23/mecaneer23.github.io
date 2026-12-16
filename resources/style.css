@@ -467,6 +467,31 @@ button {
     stroke: none;
 }
 
+.office-button.loading .office-icon svg {
+    display: none;
+}
+
+.office-button.loading .office-icon::after {
+    content: "";
+    box-sizing: border-box;
+    width: 65%;
+    height: 65%;
+    border: calc(var(--switch-size) / 10) solid var(--text-color);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: office-spin 1s linear infinite;
+}
+
+.office-button.loading .office-icon {
+    cursor: progress;
+}
+
+@keyframes office-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .office-icon .tooltip {
     top: calc(var(--switch-size) + 1vh);
 }
