@@ -565,7 +565,7 @@ function waitForElem(selector) {
 }
 
 async function removeLoadingScreen() {
-    (await waitForElem("#loading-screen")).style.display = "none";
+    (await waitForElem("#loading-screen")).classList.add("done");
 }
 
 window.addEventListener("load", () => {

@@ -13,6 +13,16 @@
         overflow: hidden;
     }
 
+    #loading-screen.done {
+        display: none;
+    }
+
+    html:has(#loading-screen:not(.done)),
+    html:has(#loading-screen:not(.done)) body {
+        overflow: hidden !important;
+        overscroll-behavior: none;
+    }
+
     .loader {
         margin-top: 40vh;
         border: 2vh solid #f3f3f3;
