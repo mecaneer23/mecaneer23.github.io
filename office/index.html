@@ -694,7 +694,7 @@
             position-display
             animation__zoomout="property: position; to: 0 0 -2.2; dur: 1500; easing: easeOutQuad; startEvents: start-zoom-out"
             animation__zoomin="property: position; to: 0 -0.3 -2.9; dur: 1000; easing: easeOutQuad; startEvents: start-zoom-in">
-            <a-camera id="main-camera" look-controls="pointerLockEnabled:true">
+            <a-camera id="main-camera" look-controls="pointerLockEnabled:true" wasd-controls="enabled: false">
                 <a-entity id="crosshair" position="0 0 -0.2" cursor="rayOrigin: entity; fuse: false">
                     <a-plane width="0.006" height="0.0008" position="0 0 0.001" material="shader: flat; color: #000000"></a-plane>
                     <a-plane width="0.0008" height="0.006" position="0 0 0.001" material="shader: flat; color: #000000"></a-plane>

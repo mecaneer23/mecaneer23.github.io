@@ -42,6 +42,8 @@ window.officeSplash = new Promise((resolve) => {
         window.removeEventListener("keydown", dismiss, true);
         if (evt.type === "click") lockPointer();
         splash.classList.add("leaving");
+        const scene = document.querySelector("a-scene");
+        if (scene && scene.focus) scene.focus();
         setTimeout(() => splash.remove(), 300);
         resolve();
     };
