@@ -227,6 +227,8 @@
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Nature_Deco_Bamboo1.obj"></a-asset-item>
             <a-asset-item id="bamboo-mtl"
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Nature_Deco_Bamboo1.mtl"></a-asset-item>
+            <a-asset-item id="door-obj"
+                src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Door_A.obj"></a-asset-item>
             <a-asset-item id="painting-obj"
                 src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Painting_FullUV.obj"></a-asset-item>
             <a-asset-item id="painting-mtl"
@@ -302,6 +304,7 @@
                 color="#abafba"></a-box>
             <a-box class="wall" position="0 0.995 -0.05" width="2" height="0.01" depth="0.2" color="#abafba"></a-box>
             <a-box class="floor-tile" collider position="0 -1.998 -0.05" width="1.98" height="0.1" depth="0.2"></a-box>
+            <a-entity swing-door="hinge: right; side: far" position="0 -0.479 0"></a-entity>
             <a-entity class="door-trim" position="0 -1.6 0.065">
                 <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
                 <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
@@ -364,6 +367,7 @@
                     color="#abafba"></a-box>
                 <a-box class="floor-tile" collider position="-1.12 -1.998 -0.05" width="1.98" height="0.1"
                     depth="0.2"></a-box>
+                <a-entity swing-door="hinge: right; side: far" position="-1.12 -0.479 0"></a-entity>
                 <a-entity class="door-trim" position="-1.12 -1.6 0.065">
                     <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
                     <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
@@ -379,6 +383,7 @@
                     color="#abafba"></a-box>
                 <a-box class="wall" collider position="0 1.5 0" width="2" height="1" depth="0.1"
                     color="#abafba"></a-box>
+                <a-entity swing-door="hinge: left; side: near; width: 2; height: 2.95" position="0 -0.475 0"></a-entity>
                 <a-entity class="door-trim" position="0 -1.6 0.065">
                     <a-box position="-1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
                     <a-box position="1.04 1.125 0" width="0.08" height="2.95" depth="0.03" color="#7a7e88"></a-box>
@@ -735,6 +740,7 @@
     <script src="scripts/barrel-roll.js"></script>
     <script src="scripts/wall-clock.js"></script>
     <script src="scripts/collision.js"></script>
+    <script src="scripts/swing-door.js"></script>
     <script src="scripts/player-movement.js"></script>
     <script src="scripts/navigation.js"></script>
     <script src="scripts/wasted.js"></script>
