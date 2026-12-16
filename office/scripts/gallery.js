@@ -287,7 +287,17 @@ AFRAME.registerComponent("gallery-rail", {
     }
 });
 
-AFRAME.registerComponent("gallery-sign", {});
+AFRAME.registerComponent("gallery-sign", {
+    schema: {
+        text: { type: "string", default: "" },
+        color: { type: "color", default: "#2f3440" },
+        height: { type: "number", default: 0.3 }
+    },
+    init: function () {
+        if (!this.data.text) return;
+        attachObject(this.el, canvasPlane(drawGalleryText(this.data.text, 96, this.data.color, "bold"), this.data.height / 96));
+    }
+});
 
 AFRAME.registerComponent("portfolio-gallery", {
     ...WALL_LINK_METHODS,
@@ -295,8 +305,7 @@ AFRAME.registerComponent("portfolio-gallery", {
         source: { type: "string", default: "../portfolio/" },
         user: { type: "string", default: "mecaneer23" },
         cursor: { type: "selector", default: "#crosshair" },
-        reach: { type: "number", default: 3 },
-        title: { type: "string", default: "Portfolio" }
+        reach: { type: "number", default: 3 }
     },
     init: function () {
         this.theme = galleryTheme();
@@ -318,7 +327,6 @@ AFRAME.registerComponent("portfolio-gallery", {
     },
     build: async function () {
         const source = new URL(this.data.source, window.location.href).href;
-        this.addSign();
         let portfolio;
         try {
             portfolio = await fetchPortfolio(source);
@@ -373,11 +381,6 @@ AFRAME.registerComponent("portfolio-gallery", {
         attachObject(el, wallSlab(canvas, 0.12 / 40, 24, this.theme.card));
         rail.appendChild(el);
         this.links.push({ el, href: link.href });
-    },
-    addSign: function () {
-        const sign = this.el.querySelector("[gallery-sign]");
-        if (!sign) return;
-        attachObject(sign, canvasPlane(drawGalleryText(this.data.title, 96, "#2f3440", "bold"), 0.3 / 96));
     },
     tick: function () {
         this.tickLinks();

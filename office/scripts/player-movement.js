@@ -112,17 +112,6 @@ AFRAME.registerComponent("player-movement", {
             cameraEl.object3D.position.y = STANDING_EYE_HEIGHT + this.currentCrouchOffset;
         }
 
-        const hourHand = document.getElementById("hour-hand");
-        const minuteHand = document.getElementById("minute-hand");
-        const secondHand = document.getElementById("second-hand");
-        const now = new Date();
-        const hours = now.getHours();
-        const minutes = now.getMinutes();
-        const seconds = now.getSeconds();
-        hourHand.setAttribute("rotation", `0 0 ${360 - (hours * 30 + minutes / 2)}`);
-        minuteHand.setAttribute("rotation", `0 0 ${360 - (minutes * 6 + seconds / 12)}`);
-        secondHand.setAttribute("rotation", `0 0 ${360 - (seconds * 6)}`);
-
         this.tickCount = (this.tickCount || 0) + 1;
     },
     step: function (frames, stepDt, boxes, now) {
