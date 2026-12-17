@@ -15,12 +15,16 @@ AFRAME.registerComponent("player-movement", {
         crouchSpeedMult: { type: "number", default: 0.5 },
         radius: { type: "number", default: 0.45 },
         feetBelowRig: { type: "number", default: 0.35 },
-        headAboveEye: { type: "number", default: 0.1 }
+        headAboveEye: { type: "number", default: 0.1 },
+        sprintBoost: { type: "number", default: 1.6 },
+        sprintBuildTime: { type: "number", default: 2.5 },
+        sprintDrainRate: { type: "number", default: 4 }
     },
     init: function () {
         this.velocity = new THREE.Vector3(0, 0, 0);
         this.velocityY = 0;
         this.tickCount = 0;
+        this.walkTime = 0;
         this.keys = { w: false, a: false, s: false, d: false, shift: false };
         this.forward = new THREE.Vector3();
         this.right = new THREE.Vector3();
@@ -39,6 +43,7 @@ AFRAME.registerComponent("player-movement", {
     },
     onBlur: function () {
         for (const key of Object.keys(this.keys)) this.keys[key] = false;
+        this.walkTime = 0;
         this.jumpRequestedAt = -Infinity;
         const camera = this.el.sceneEl && this.el.sceneEl.camera && this.el.sceneEl.camera.el;
         const look = camera && camera.components["look-controls"];
@@ -119,14 +124,25 @@ AFRAME.registerComponent("player-movement", {
         const position = this.el.object3D.position;
         const moveX = (this.keys.d ? 1 : 0) - (this.keys.a ? 1 : 0);
         const moveZ = (this.keys.w ? 1 : 0) - (this.keys.s ? 1 : 0);
-        const speedMult = this.keys.shift ? d.crouchSpeedMult : 1;
+        const moving = moveX !== 0 || moveZ !== 0;
+        this.moveDir.set(0, 0, 0);
+        if (moving) {
+            this.moveDir.addScaledVector(this.forward, moveZ).addScaledVector(this.right, moveX);
+            if (this.moveDir.lengthSq() > 0.0001) this.moveDir.normalize();
+            const currentSpeed = Math.hypot(this.velocity.x, this.velocity.z);
+            const heading = currentSpeed > 1e-4 ? (this.velocity.x * this.moveDir.x + this.velocity.z * this.moveDir.z) / currentSpeed : 1;
+            if (heading < -0.3) this.walkTime = 0;
+            else this.walkTime = Math.min(d.sprintBuildTime, this.walkTime + stepDt * Math.max(0, heading));
+        } else {
+            this.walkTime = Math.max(0, this.walkTime - stepDt * d.sprintDrainRate);
+        }
+        const build = Math.min(1, this.walkTime / d.sprintBuildTime);
+        const boost = 1 + (d.sprintBoost - 1) * build * build * (3 - 2 * build);
+        const speedMult = (this.keys.shift ? d.crouchSpeedMult : 1) * boost;
         const accel = d.acceleration * speedMult;
         const maxVel = d.maxVelocity * speedMult;
 
-        this.moveDir.set(0, 0, 0);
-        if (moveX !== 0 || moveZ !== 0) {
-            this.moveDir.addScaledVector(this.forward, moveZ).addScaledVector(this.right, moveX);
-            if (this.moveDir.lengthSq() > 0.0001) this.moveDir.normalize();
+        if (moving) {
             this.velocity.x += this.moveDir.x * accel * stepDt;
             this.velocity.z += this.moveDir.z * accel * stepDt;
         }
@@ -136,7 +152,7 @@ AFRAME.registerComponent("player-movement", {
             this.velocity.x *= scale;
             this.velocity.z *= scale;
         }
-        if (moveX === 0 && moveZ === 0) {
+        if (!moving) {
             const frictionFactor = 1 - Math.min(1, d.friction * stepDt);
             this.velocity.x *= frictionFactor;
             this.velocity.z *= frictionFactor;
@@ -160,6 +176,7 @@ AFRAME.registerComponent("player-movement", {
             snap: this.onGround && this.velocityY <= 0
         };
         this.velocityY += d.gravity * frames;
+        const intended = Math.hypot(body.x - position.x, body.z - position.z);
         resolveCollisions(boxes, body, previousFeet, this.velocity);
         if (body.feet < d.fallbackGroundY) {
             body.feet = d.fallbackGroundY;
@@ -169,6 +186,10 @@ AFRAME.registerComponent("player-movement", {
         if (body.hitCeiling && this.velocityY > 0) this.velocityY = 0;
         this.onGround = body.onGround;
         if (this.onGround) this.groundedAt = now;
+        if (moving && intended > 1e-4) {
+            const travelled = Math.hypot(body.x - position.x, body.z - position.z);
+            if (travelled < intended * 0.6) this.walkTime *= Math.max(0, 1 - 6 * stepDt);
+        }
         position.set(body.x, body.feet + d.feetBelowRig, body.z);
     },
     remove: function () {
