@@ -81,6 +81,8 @@ function drawSkills(items, theme) {
 }
 
 const RESUME_ROOM = {
+    galleryDoorInset: 1.6,
+    galleryDoorReserve: 3.0,
     westX: -5.86,
     northZ: -5.3,
     doorSouthZ: -0.3,
@@ -173,7 +175,8 @@ AFRAME.registerComponent("resume-room", {
         const r = RESUME_ROOM;
         const hasPartition = walls.innerSouth.length > 0;
         const partitionNeed = hasPartition ? Math.max(r.minPartition, Math.max(row(walls.innerSouth), row(walls.innerNorth)) + 2 * r.partitionEnd) + r.aisleNear + r.aisleFar : 0;
-        const width = Math.max(r.minWidth, need(walls.north), need(walls.south), partitionNeed);
+        const reserve = document.querySelector("[gallery-wing]") ? r.galleryDoorReserve : 0;
+        const width = Math.max(r.minWidth, need(walls.north) + reserve, need(walls.south) + reserve, partitionNeed);
         const depth = Math.max(r.minDepth, need(walls.far));
         const x0 = r.westX, z0 = r.northZ, x1 = x0 + width, z1 = z0 + depth;
         this.layout(x0, z0, x1, z1, hasPartition);
@@ -185,9 +188,9 @@ AFRAME.registerComponent("resume-room", {
             return el;
         };
         const hang = (el, sections) => this.hangRow(el, sections.map((section) => section.pieces), (i) => sections[i].heading);
-        hang(rail({ x: (x0 + x1) / 2, y: GALLERY_RAIL_Y, z: z0 + r.railInset }, 0), walls.north);
+        hang(rail({ x: (x0 + x1 - reserve) / 2, y: GALLERY_RAIL_Y, z: z0 + r.railInset }, 0), walls.north);
         hang(rail({ x: x1 - r.railInset, y: GALLERY_RAIL_Y, z: (z0 + z1) / 2 }, -90), walls.far);
-        hang(rail({ x: (x0 + x1) / 2, y: GALLERY_RAIL_Y, z: z1 - r.railInset }, 180), walls.south);
+        hang(rail({ x: (x0 + x1 - reserve) / 2, y: GALLERY_RAIL_Y, z: z1 - r.railInset }, 180), walls.south);
         if (hasPartition) {
             const px = x0 + r.aisleNear + (width - r.aisleNear - r.aisleFar) / 2;
             const pz = (z0 + z1) / 2;
@@ -239,6 +242,8 @@ AFRAME.registerComponent("resume-room", {
             light.setAttribute("position", { x: cx + (column - (perRow - 1) / 2) * (width / perRow), y: 3.6, z: rows[Math.floor(i / perRow)] });
         });
         if (typeof requestShadowUpdate === "function") requestShadowUpdate(2);
+        this.bounds = { x0, z0, x1, z1, t, doorX: x1 - r.galleryDoorInset };
+        this.el.emit("room-layout", this.bounds, false);
     },
     place: function (rail, object, x, y, href) {
         const el = document.createElement("a-entity");

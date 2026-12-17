@@ -1,5 +1,5 @@
 const GALLERY_THEMES = {
-    light: { text: "#333333", gray: "#4a4a4a", background: "#ffffff", card: "#e5e5e5", accent: "#73afeb", floor: "#cfcfd3", ceiling: "#f4f4f4" },
+    light: { text: "#333333", gray: "#4a4a4a", background: "#cfcfd3", card: "#e5e5e5", accent: "#73afeb", floor: "#b1b1b6", ceiling: "#f4f4f4" },
     dark: { text: "#ededee", gray: "#b2b2b2", background: "#30343F", card: "#1E2129", accent: "#0863bf", floor: "#1E2129", ceiling: "#3a3e4a" }
 };
 const GALLERY_FONT = '"Bahnschrift", "Arial", sans-serif';
@@ -58,12 +58,65 @@ function wrapText(ctx, text, maxWidth) {
     return lines;
 }
 
-function loadGalleryImage(url) {
+const GALLERY_IMAGE_MAX = 1024;
+const GALLERY_IMAGE_CONCURRENCY = 4;
+const galleryImageQueue = [];
+let galleryImagesLoading = 0;
+
+function loadImageElement(url) {
     return new Promise((resolve) => {
         const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.decoding = "async";
         image.onload = () => resolve(image);
         image.onerror = () => resolve(null);
         image.src = url;
+    });
+}
+
+async function decodeGalleryImage(url) {
+    if (typeof createImageBitmap !== "function") return loadImageElement(url);
+    try {
+        const response = await fetch(url, { mode: "cors", priority: "low" });
+        if (!response.ok) return null;
+        const full = await createImageBitmap(await response.blob());
+        const scale = Math.min(1, GALLERY_IMAGE_MAX / Math.max(full.width, full.height));
+        let bitmap = full;
+        if (scale < 1) {
+            bitmap = await createImageBitmap(full, {
+                resizeWidth: Math.max(1, Math.round(full.width * scale)),
+                resizeHeight: Math.max(1, Math.round(full.height * scale)),
+                resizeQuality: "high"
+            });
+            full.close();
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0);
+        bitmap.close();
+        return canvas;
+    } catch (error) {
+        return loadImageElement(url);
+    }
+}
+
+function pumpGalleryImages() {
+    while (galleryImagesLoading < GALLERY_IMAGE_CONCURRENCY && galleryImageQueue.length) {
+        const job = galleryImageQueue.shift();
+        galleryImagesLoading++;
+        decodeGalleryImage(job.url).then(job.resolve, () => job.resolve(null)).finally(() => {
+            galleryImagesLoading--;
+            pumpGalleryImages();
+        });
+    }
+}
+
+function loadGalleryImage(url) {
+    if (!url) return Promise.resolve(null);
+    return new Promise((resolve) => {
+        galleryImageQueue.push({ url, resolve });
+        pumpGalleryImages();
     });
 }
 
@@ -140,13 +193,18 @@ function drawTextCard(entries, theme, width, scale = 1) {
     return canvas;
 }
 
+function imageSize(image) {
+    return { width: image.naturalWidth || image.width, height: image.naturalHeight || image.height };
+}
+
 function imageTexture(image, maxPixels = 1024) {
-    const scale = Math.min(1, maxPixels / Math.max(image.naturalWidth, image.naturalHeight));
+    const size = imageSize(image);
+    const scale = Math.min(1, maxPixels / Math.max(size.width, size.height));
     let source = image;
     if (scale < 1) {
         source = document.createElement("canvas");
-        source.width = Math.round(image.naturalWidth * scale);
-        source.height = Math.round(image.naturalHeight * scale);
+        source.width = Math.round(size.width * scale);
+        source.height = Math.round(size.height * scale);
         source.getContext("2d").drawImage(image, 0, 0, source.width, source.height);
     }
     const texture = new THREE.Texture(source);
@@ -158,9 +216,10 @@ function imageTexture(image, maxPixels = 1024) {
 
 function framedPicture(image, box) {
     const f = ART_FRAME;
-    const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
-    const innerWidth = image.naturalWidth * scale;
-    const innerHeight = image.naturalHeight * scale;
+    const size = imageSize(image);
+    const scale = Math.min(box.width / size.width, box.height / size.height);
+    const innerWidth = size.width * scale;
+    const innerHeight = size.height * scale;
     const width = innerWidth + 2 * (f.border + f.matWidth);
     const height = innerHeight + 2 * (f.border + f.matWidth);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, f.depth), new THREE.MeshStandardMaterial({ color: f.colour, roughness: 0.6 }));
@@ -391,7 +450,7 @@ const WALL_LINK_METHODS = {
         return el;
     },
     onClick: function (evt) {
-        if (evt.button !== 0 || !document.pointerLockElement) return;
+        if (!isAimedClick(evt)) return;
         const link = this.linkUnderCrosshair();
         if (!link) return;
         window.open(link.href, "_blank", "noopener");

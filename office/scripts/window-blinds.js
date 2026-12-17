@@ -48,7 +48,7 @@ AFRAME.registerComponent("window-blinds", {
             setTimeout(() => { this.direction = 1; }, 300);
         }, { once: true });
         this.el.addEventListener("click", () => {
-            if (!this.canToggle) return;
+            if (!this.canToggle || !isAimedClick()) return;
             this.direction = this.direction ? -this.direction : (this.progress > 0 ? -1 : 1);
         });
     },

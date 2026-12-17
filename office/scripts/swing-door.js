@@ -13,7 +13,7 @@ AFRAME.registerComponent("swing-door", {
         handleHeight: { type: "number", default: -0.2 },
         duration: { type: "number", default: 700 },
         cursor: { type: "selector", default: "#crosshair" },
-        reach: { type: "number", default: 3 }
+        reach: { type: "number", default: 6 }
     },
     init: function () {
         const d = this.data;
@@ -95,7 +95,7 @@ AFRAME.registerComponent("swing-door", {
         return false;
     },
     onClick: function (evt) {
-        if (evt.button !== 0 || !document.pointerLockElement || !this.aimedAt()) return;
+        if (!isAimedClick(evt) || !this.aimedAt()) return;
         this.isOpen = !this.isOpen;
         this.from = this.angle;
         this.to = this.isOpen ? this.openAngle : 0;

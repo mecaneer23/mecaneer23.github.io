@@ -82,7 +82,7 @@ if (sceneEl) {
 
     function onSceneClick(e) {
         const intersected = e.detail?.intersectedEl;
-        if (!intersected) return;
+        if (!intersected || !isAimedClick()) return;
         let el = intersected;
         while (el) {
             if (el.classList && el.classList.contains("clickable")) {

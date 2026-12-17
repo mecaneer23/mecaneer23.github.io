@@ -81,3 +81,48 @@ AFRAME.registerComponent("static-shadows", {
         this.el.renderer.shadowMap.needsUpdate = true;
     }
 });
+
+AFRAME.registerComponent("light-budget", {
+    schema: {
+        count: { type: "int", default: 8 }
+    },
+    init: function () {
+        this.lights = [];
+        this.cameraPosition = new THREE.Vector3();
+        this.lightPosition = new THREE.Vector3();
+        this.dirty = true;
+        this.markDirty = (evt) => {
+            if (evt.detail && evt.detail.type === "light") this.dirty = true;
+        };
+        this.el.addEventListener("object3dset", this.markDirty);
+        this.el.addEventListener("object3dremove", this.markDirty);
+    },
+    remove: function () {
+        this.el.removeEventListener("object3dset", this.markDirty);
+        this.el.removeEventListener("object3dremove", this.markDirty);
+        for (const entry of this.lights) entry.light.visible = true;
+    },
+    scan: function () {
+        this.dirty = false;
+        this.lights = [];
+        this.el.object3D.traverse((object) => {
+            if (!object.isSpotLight) return;
+            if (object.el && object.el.classList.contains("shadow-caster")) return;
+            this.lights.push({ light: object, distance: 0 });
+        });
+    },
+    tick: function () {
+        if (this.dirty) this.scan();
+        const camera = this.el.camera;
+        if (!camera || this.lights.length === 0) return;
+        camera.getWorldPosition(this.cameraPosition);
+        for (const entry of this.lights) {
+            entry.light.getWorldPosition(this.lightPosition);
+            entry.distance = this.lightPosition.distanceToSquared(this.cameraPosition);
+        }
+        this.lights.sort((a, b) => a.distance - b.distance);
+        this.lights.forEach((entry, index) => {
+            entry.light.visible = index < this.data.count;
+        });
+    }
+});
