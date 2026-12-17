@@ -352,6 +352,8 @@
             <a-asset-item id="marker-mtl" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Marker.mtl"></a-asset-item>
             <a-asset-item id="eraser-obj" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/MarkerEraser.obj"></a-asset-item>
             <a-asset-item id="eraser-mtl" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/MarkerEraser.mtl"></a-asset-item>
+            <a-asset-item id="rug-obj" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Rug_A.obj"></a-asset-item>
+            <a-asset-item id="rug-mtl" src="VNB Low Poly Office Set V1.1.0/OBJ/Separated/Rug_C.mtl"></a-asset-item>
         </a-assets>
 
         <a-box class="floor-tile" collider rotation="0 0 0" width="6" height="0.1" depth="6"
@@ -696,6 +698,7 @@
         </a-entity>
 
 
+        <a-entity id="desk-rug" obj-model="obj: #rug-obj; mtl: #rug-mtl" position="0 -0.348 -3" scale="3.2 3.2 3.2"></a-entity>
         <a-entity id="desk" collider obj-model="obj: #desk-obj; mtl: #desk-mtl" position="0 -0.3 -3" rotation="0 0 0"
             scale="1 1 1">
             <a-entity obj-model="obj: #monitor-obj; mtl: #monitor-mtl" position="0 0.95 -0.2" rotation="0 0 0"
