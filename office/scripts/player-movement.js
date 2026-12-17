@@ -156,7 +156,8 @@ AFRAME.registerComponent("player-movement", {
             z: position.z + this.velocity.z * frames,
             feet: previousFeet + this.velocityY * frames + d.gravity * frames * frames / 2,
             radius: d.radius,
-            height: d.feetBelowRig + STANDING_EYE_HEIGHT + this.currentCrouchOffset + d.headAboveEye
+            height: d.feetBelowRig + STANDING_EYE_HEIGHT + this.currentCrouchOffset + d.headAboveEye,
+            snap: this.onGround && this.velocityY <= 0
         };
         this.velocityY += d.gravity * frames;
         resolveCollisions(boxes, body, previousFeet, this.velocity);

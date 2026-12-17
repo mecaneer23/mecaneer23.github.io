@@ -12,7 +12,10 @@ function colliderBoxes() {
 AFRAME.registerComponent("collider", {
     schema: {
         size: { type: "vec3", default: { x: 0, y: 0, z: 0 } },
-        offset: { type: "vec3", default: { x: 0, y: 0, z: 0 } }
+        offset: { type: "vec3", default: { x: 0, y: 0, z: 0 } },
+        ramp: { type: "string", default: "" },
+        rampDrop: { type: "number", default: 0 },
+        rampRun: { type: "number", default: 0 }
     },
     init: function () {
         this.box = new THREE.Box3();
@@ -59,6 +62,8 @@ AFRAME.registerComponent("collider", {
             this.box.setFromObject(mesh);
         }
         if (this.box.isEmpty()) return null;
+        const ramp = this.data.ramp;
+        this.box.ramp = ramp ? { axis: ramp.slice(1), sign: ramp[0] === "-" ? -1 : 1, drop: this.data.rampDrop, run: this.data.rampRun } : null;
         this.measuredMatrix.copy(object.matrixWorld);
         this.stale = false;
         return this.box;
@@ -66,6 +71,24 @@ AFRAME.registerComponent("collider", {
 });
 
 const COLLISION_STEP_HEIGHT = 0.05;
+const RAMP_STEP_HEIGHT = 0.35;
+const RAMP_SNAP_DISTANCE = 0.35;
+const HEAD_RADIUS_SCALE = 0.6;
+
+function rampHeightAt(box, x, z) {
+    const ramp = box.ramp;
+    const along = ramp.axis === "x" ? x : z;
+    const min = ramp.axis === "x" ? box.min.x : box.min.z;
+    const max = ramp.axis === "x" ? box.max.x : box.max.z;
+    const run = ramp.run > 0 ? ramp.run : max - min;
+    let t = run > 0 ? (ramp.sign < 0 ? max - along : along - min) / run : 1;
+    t = Math.max(0, Math.min(1, t));
+    return box.max.y - ramp.drop * (1 - t);
+}
+
+function insideFootprint(box, x, z) {
+    return x >= box.min.x && x <= box.max.x && z >= box.min.z && z <= box.max.z;
+}
 
 function overlapsFootprint(box, x, z, radius) {
     const nearestX = Math.max(box.min.x, Math.min(x, box.max.x));
@@ -97,14 +120,20 @@ function pushOutOfBox(box, body) {
 }
 
 function resolveCollisions(boxes, body, previousFeet, velocity) {
-    let ground = -Infinity, ceiling = Infinity;
+    let ground = -Infinity, ceiling = Infinity, rampGround = -Infinity;
     for (const box of boxes) {
+        if (box.ramp) {
+            if (insideFootprint(box, body.x, body.z)) rampGround = Math.max(rampGround, rampHeightAt(box, body.x, body.z));
+            continue;
+        }
         if (!overlapsFootprint(box, body.x, body.z, body.radius)) continue;
         if (box.max.y <= previousFeet + COLLISION_STEP_HEIGHT) ground = Math.max(ground, box.max.y);
-        else if (box.min.y >= previousFeet + body.height - COLLISION_STEP_HEIGHT) ceiling = Math.min(ceiling, box.min.y);
+        else if (box.min.y >= previousFeet + body.height - COLLISION_STEP_HEIGHT && overlapsFootprint(box, body.x, body.z, body.radius * HEAD_RADIUS_SCALE)) ceiling = Math.min(ceiling, box.min.y);
     }
     body.onGround = false;
-    if (body.feet <= ground) {
+    body.onRamp = rampGround > -Infinity && rampGround >= ground;
+    ground = Math.max(ground, rampGround);
+    if (body.feet <= ground || (body.onRamp && body.snap && body.feet - ground <= RAMP_SNAP_DISTANCE)) {
         body.feet = ground;
         body.onGround = true;
     }
@@ -120,6 +149,12 @@ function resolveCollisions(boxes, body, previousFeet, velocity) {
         const normals = [];
         for (const box of boxes) {
             if (box.max.y <= bodyBottom || box.min.y >= bodyTop) continue;
+            if (box.ramp) {
+                if (insideFootprint(box, body.x, body.z)) continue;
+                const nearestX = Math.max(box.min.x, Math.min(body.x, box.max.x));
+                const nearestZ = Math.max(box.min.z, Math.min(body.z, box.max.z));
+                if (rampHeightAt(box, nearestX, nearestZ) <= body.feet + RAMP_STEP_HEIGHT) continue;
+            }
             const push = pushOutOfBox(box, body);
             if (!push) continue;
             maxX = Math.max(maxX, push.dx);

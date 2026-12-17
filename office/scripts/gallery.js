@@ -227,12 +227,12 @@ function framedPicture(image, box) {
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * f.border, height - 2 * f.border), new THREE.MeshStandardMaterial({ color: f.mat, roughness: 1 }));
     mat.position.z = f.depth + 0.003;
     mat.material.polygonOffset = true;
-    mat.material.polygonOffsetFactor = -2;
+    mat.material.polygonOffsetFactor = 0;
     mat.material.polygonOffsetUnits = -2;
     const picture = new THREE.Mesh(new THREE.PlaneGeometry(innerWidth, innerHeight), new THREE.MeshBasicMaterial({ map: imageTexture(image), transparent: true }));
     picture.position.z = f.depth + 0.006;
     picture.material.polygonOffset = true;
-    picture.material.polygonOffsetFactor = -4;
+    picture.material.polygonOffsetFactor = 0;
     picture.material.polygonOffsetUnits = -4;
     const group = new THREE.Group();
     group.add(frame, mat, picture);
@@ -338,7 +338,7 @@ function wallSlab(canvas, metresPerPixel, radiusPixels, colour) {
     const face = canvasPlane(canvas, metresPerPixel);
     face.position.z = WALL_ITEM_DEPTH;
     face.material.polygonOffset = true;
-    face.material.polygonOffsetFactor = -2;
+    face.material.polygonOffsetFactor = 0;
     face.material.polygonOffsetUnits = -2;
     const group = new THREE.Group();
     group.add(body, face);
