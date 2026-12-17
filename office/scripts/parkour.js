@@ -85,6 +85,25 @@ function makeBlobShadow(platform) {
     return blob;
 }
 
+const PARKOUR_BEST_KEY = "officeParkourBest";
+
+function loadParkourBest() {
+    try {
+        const stored = parseInt(localStorage.getItem(PARKOUR_BEST_KEY), 10);
+        return Number.isFinite(stored) && stored > 0 ? stored : 0;
+    } catch (error) {
+        return 0;
+    }
+}
+
+function saveParkourBest(value) {
+    try {
+        localStorage.setItem(PARKOUR_BEST_KEY, String(value));
+    } catch (error) {
+        return;
+    }
+}
+
 AFRAME.registerComponent("parkour-course", {
     schema: {
         player: { type: "selector", default: "#camera-rig" },
@@ -109,7 +128,7 @@ AFRAME.registerComponent("parkour-course", {
         this.follower = this.el.querySelector(".parkour-follow");
         this.plug = this.el.querySelector(".parkour-plug");
         this.local = new THREE.Vector3();
-        this.best = 0;
+        this.best = loadParkourBest();
         this.current = 0;
         this.ready = false;
         this.syncedFeet = null;
@@ -261,7 +280,10 @@ AFRAME.registerComponent("parkour-course", {
     },
     setCurrent: function (value) {
         this.current = value;
-        this.best = Math.max(this.best, value);
+        if (value > this.best) {
+            this.best = value;
+            saveParkourBest(value);
+        }
         const hud = this.data.hud;
         if (!hud) return;
         hud.querySelector(".current").textContent = this.current;

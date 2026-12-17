@@ -80,17 +80,17 @@ if (sceneEl) {
         }
     });
 
+    function isReturnTarget(el) {
+        for (; el; el = el.parentElement) {
+            if (el.classList && el.classList.contains("clickable")) return true;
+        }
+        return false;
+    }
+
     function onSceneClick(e) {
         const intersected = e.detail?.intersectedEl;
         if (!intersected || !isAimedClick()) return;
-        let el = intersected;
-        while (el) {
-            if (el.classList && el.classList.contains("clickable")) {
-                returnToPage();
-                return;
-            }
-            el = el.parentElement;
-        }
+        if (isReturnTarget(intersected)) returnToPage();
     }
     sceneEl.addEventListener("click", (e) => {
         sceneEl.focus && sceneEl.focus();
@@ -100,6 +100,14 @@ if (sceneEl) {
     sceneEl.addEventListener("loaded", () => {
         const cam = document.getElementById("main-camera");
         if (cam) cam.addEventListener("click", onSceneClick);
+        const crosshair = document.getElementById("crosshair");
+        if (crosshair) {
+            crosshair.addEventListener("mouseenter", (e) => {
+                const target = isReturnTarget(e.detail?.intersectedEl);
+                setLinkPreview(returnToPage, target ? new URL(returnUrl(), window.location.href).href : null);
+            });
+            crosshair.addEventListener("mouseleave", () => setLinkPreview(returnToPage, null));
+        }
         setLogoBackgroundColor(localStorage.getItem("backgroundColor") || "#ffffff");
     });
 }

@@ -396,6 +396,7 @@ const WALL_LINK_METHODS = {
     },
     removeLinks: function () {
         document.removeEventListener("click", this.onClick);
+        setLinkPreview(this, null);
     },
     crosshairTarget: function () {
         const cursor = this.data.cursor;
@@ -467,6 +468,7 @@ const WALL_LINK_METHODS = {
         if (this.hovered && !this.hovered.still) this.hovered.el.object3D.scale.set(1, 1, 1);
         if (link && !link.still) link.el.object3D.scale.set(1.04, 1.04, 1);
         this.hovered = link;
+        setLinkPreview(this, link ? link.href : null);
     }
 };
 
