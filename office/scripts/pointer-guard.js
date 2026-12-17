@@ -5,5 +5,6 @@ document.addEventListener("mousedown", () => {
 }, true);
 
 function isAimedClick(evt) {
-    return (!evt || evt.button === undefined || evt.button === 0) && pointerLockedOnPress && !!document.pointerLockElement;
+    if (evt && !(evt instanceof MouseEvent)) return false;
+    return (!evt || evt.button === 0) && pointerLockedOnPress && !!document.pointerLockElement;
 }
