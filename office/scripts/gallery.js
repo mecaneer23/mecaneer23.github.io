@@ -3,9 +3,24 @@ const GALLERY_THEMES = {
     dark: { text: "#ededee", gray: "#b2b2b2", background: "#30343F", card: "#1E2129", accent: "#0863bf", floor: "#1E2129", ceiling: "#3a3e4a" }
 };
 const GALLERY_FONT = '"Bahnschrift", "Arial", sans-serif';
-const GALLERY_PIXELS_PER_METRE = 400;
-const GALLERY_CARD_WIDTH = 1.1;
 const WALL_ITEM_DEPTH = 0.03;
+const GALLERY_RAIL_Y = 1.25;
+const GALLERY_FLOOR_OFFSET = -1.55;
+const GALLERY_FALLBACK_IMAGE = "VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png";
+const ART_FRAME = { colour: "#1d1d1f", mat: "#f4f1ea", border: 0.05, matWidth: 0.07, depth: 0.045 };
+const ART_MAIN_BOX = { width: 1.3, height: 1.0 };
+const ART_EXTRA_WIDTH = 0.6;
+const ART_PLACARD_WIDTH = 0.38;
+const ART_PLACARD_GAP = 0.08;
+const ART_PLACARD_TOP = 0.1;
+const ART_PIECE_GAP = 0.5;
+const ART_SECTION_GAP = 0.9;
+const ART_FEATURED_WIDTH = 1.3;
+const ART_TEXT_FONTS = {
+    title: { weight: "bold", size: 26, line: 32 },
+    sub: { weight: "", size: 19, line: 25, muted: true },
+    body: { weight: "", size: 19, line: 25 }
+};
 
 function galleryTheme() {
     let scheme = null;
@@ -52,60 +67,6 @@ function loadGalleryImage(url) {
     });
 }
 
-function drawPortfolioCard(project, image, theme) {
-    const inner = 400;
-    const pad = 26;
-    const titleSize = 38;
-    const textSize = 26;
-    const width = inner + pad * 2;
-    const measure = document.createElement("canvas").getContext("2d");
-    measure.font = `bold ${titleSize}px ${GALLERY_FONT}`;
-    const titleLines = wrapText(measure, project.title, inner);
-    measure.font = `${textSize}px ${GALLERY_FONT}`;
-    const textLines = wrapText(measure, project.description, inner);
-    const imageHeight = image ? Math.round(inner * image.naturalHeight / image.naturalWidth) : 0;
-    const titleTop = pad + imageHeight + (image ? 32 : 12);
-    const titleHeight = titleLines.length * titleSize * 1.2;
-    const textTop = titleTop + titleHeight + 32;
-    const textHeight = textLines.length * textSize * 1.3;
-    const languageHeight = project.language ? textSize * 1.6 : 0;
-    const height = Math.ceil(textTop + textHeight + languageHeight + 26 + pad);
-
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    roundedRect(ctx, 0, 0, width, height, 39);
-    ctx.fillStyle = theme.card;
-    ctx.fill();
-
-    if (image) {
-        ctx.save();
-        roundedRect(ctx, pad, pad, inner, imageHeight, 13);
-        ctx.clip();
-        ctx.drawImage(image, pad, pad, inner, imageHeight);
-        ctx.restore();
-    }
-
-    ctx.fillStyle = theme.text;
-    ctx.textBaseline = "top";
-    ctx.font = `bold ${titleSize}px ${GALLERY_FONT}`;
-    titleLines.forEach((line, i) => ctx.fillText(line, pad, titleTop + i * titleSize * 1.2));
-    ctx.font = `${textSize}px ${GALLERY_FONT}`;
-    textLines.forEach((line, i) => ctx.fillText(line, pad, textTop + i * textSize * 1.3));
-
-    if (project.language) {
-        const y = textTop + textHeight + 10;
-        ctx.beginPath();
-        ctx.arc(pad + textSize * 0.5, y + textSize * 0.5, textSize * 0.5, 0, Math.PI * 2);
-        ctx.fillStyle = project.languageColour || "gray";
-        ctx.fill();
-        ctx.fillStyle = theme.text;
-        ctx.fillText(project.language, pad + textSize * 1.5, y);
-    }
-    return canvas;
-}
-
 function drawGalleryText(text, size, colour, weight, underline) {
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.font = `${weight} ${size}px ${GALLERY_FONT}`;
@@ -125,22 +86,157 @@ function drawGalleryText(text, size, colour, weight, underline) {
     return canvas;
 }
 
-function drawGalleryButton(text, size, background, colour) {
-    const ctx = document.createElement("canvas").getContext("2d");
-    ctx.font = `bold ${size}px ${GALLERY_FONT}`;
-    const pad = Math.round(size * 0.6);
+function galleryFallbackImage() {
+    if (!galleryFallbackPromise) galleryFallbackPromise = loadGalleryImage(GALLERY_FALLBACK_IMAGE);
+    return galleryFallbackPromise;
+}
+
+async function galleryImages(urls) {
+    const images = (await Promise.all(urls.map(loadGalleryImage))).filter(Boolean);
+    if (images.length) return images;
+    const fallback = await galleryFallbackImage();
+    return fallback ? [fallback] : [];
+}
+
+function drawTextCard(entries, theme, width, scale = 1) {
+    const pad = 18 * scale;
+    const inner = width - pad * 2;
+    const measure = document.createElement("canvas").getContext("2d");
+    const ops = [];
+    let y = pad;
+    for (const entry of entries) {
+        if (!entry.text) continue;
+        const style = ART_TEXT_FONTS[entry.kind];
+        const font = `${style.weight} ${style.size * scale}px ${GALLERY_FONT}`;
+        const line = style.line * scale;
+        const indent = entry.dot ? 26 * scale : 0;
+        y += (entry.space || 0) * scale;
+        measure.font = font;
+        wrapText(measure, entry.text, inner - indent).forEach((text, i) => {
+            ops.push({ font, text, x: pad + indent, y, colour: style.muted ? theme.gray : theme.text, dot: i === 0 ? entry.dot : null, size: line, radius: 8 * scale });
+            y += line;
+        });
+    }
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(ctx.measureText(text).width) + pad * 2;
-    canvas.height = Math.ceil(size * 1.2) + pad * 2;
-    const draw = canvas.getContext("2d");
-    roundedRect(draw, 0, 0, canvas.width, canvas.height, pad);
-    draw.fillStyle = background;
-    draw.fill();
-    draw.font = `bold ${size}px ${GALLERY_FONT}`;
-    draw.fillStyle = colour;
-    draw.textBaseline = "middle";
-    draw.fillText(text, pad, canvas.height / 2);
+    canvas.width = width;
+    canvas.height = Math.ceil(y + pad - 4 * scale);
+    const ctx = canvas.getContext("2d");
+    roundedRect(ctx, 0, 0, canvas.width, canvas.height, 10);
+    ctx.fillStyle = theme.card;
+    ctx.fill();
+    ctx.textBaseline = "top";
+    for (const op of ops) {
+        ctx.font = op.font;
+        ctx.fillStyle = op.colour;
+        if (op.dot) {
+            ctx.beginPath();
+            ctx.arc(op.x - op.radius * 2, op.y + op.size * 0.4, op.radius, 0, Math.PI * 2);
+            ctx.fillStyle = op.dot;
+            ctx.fill();
+            ctx.fillStyle = op.colour;
+        }
+        ctx.fillText(op.text, op.x, op.y);
+    }
     return canvas;
+}
+
+function imageTexture(image, maxPixels = 1024) {
+    const scale = Math.min(1, maxPixels / Math.max(image.naturalWidth, image.naturalHeight));
+    let source = image;
+    if (scale < 1) {
+        source = document.createElement("canvas");
+        source.width = Math.round(image.naturalWidth * scale);
+        source.height = Math.round(image.naturalHeight * scale);
+        source.getContext("2d").drawImage(image, 0, 0, source.width, source.height);
+    }
+    const texture = new THREE.Texture(source);
+    texture.encoding = THREE.sRGBEncoding;
+    texture.anisotropy = 4;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+function framedPicture(image, box) {
+    const f = ART_FRAME;
+    const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight);
+    const innerWidth = image.naturalWidth * scale;
+    const innerHeight = image.naturalHeight * scale;
+    const width = innerWidth + 2 * (f.border + f.matWidth);
+    const height = innerHeight + 2 * (f.border + f.matWidth);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, f.depth), new THREE.MeshStandardMaterial({ color: f.colour, roughness: 0.6 }));
+    frame.position.z = f.depth / 2;
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * f.border, height - 2 * f.border), new THREE.MeshStandardMaterial({ color: f.mat, roughness: 1 }));
+    mat.position.z = f.depth + 0.003;
+    mat.material.polygonOffset = true;
+    mat.material.polygonOffsetFactor = -2;
+    mat.material.polygonOffsetUnits = -2;
+    const picture = new THREE.Mesh(new THREE.PlaneGeometry(innerWidth, innerHeight), new THREE.MeshBasicMaterial({ map: imageTexture(image), transparent: true }));
+    picture.position.z = f.depth + 0.006;
+    picture.material.polygonOffset = true;
+    picture.material.polygonOffsetFactor = -4;
+    picture.material.polygonOffsetUnits = -4;
+    const group = new THREE.Group();
+    group.add(frame, mat, picture);
+    return { group, width, height };
+}
+
+function buildArtPiece(images, placardEntries, theme) {
+    const f = ART_FRAME;
+    const group = new THREE.Group();
+    const main = framedPicture(images[0], ART_MAIN_BOX);
+    const extras = images.slice(1);
+    const extraGap = 0.08;
+    let extrasWidth = 0;
+    const extraFrames = [];
+    if (extras.length) {
+        const slot = (main.height - extraGap * (extras.length - 1)) / extras.length;
+        const innerBox = { width: ART_EXTRA_WIDTH - 2 * (f.border + f.matWidth), height: Math.max(0.15, slot - 2 * (f.border + f.matWidth)) };
+        for (const image of extras) {
+            const picture = framedPicture(image, innerBox);
+            extraFrames.push(picture);
+            extrasWidth = Math.max(extrasWidth, picture.width);
+        }
+    }
+    const extrasSpan = extrasWidth ? extrasWidth + 0.1 : 0;
+    const width = extrasSpan + main.width + ART_PLACARD_GAP + ART_PLACARD_WIDTH;
+    const left = -width / 2;
+    if (extraFrames.length) {
+        const stackHeight = extraFrames.reduce((sum, picture) => sum + picture.height, 0) + extraGap * (extraFrames.length - 1);
+        let y = stackHeight / 2;
+        for (const picture of extraFrames) {
+            picture.group.position.set(left + extrasWidth / 2, y - picture.height / 2, 0);
+            group.add(picture.group);
+            y -= picture.height + extraGap;
+        }
+    }
+    main.group.position.x = left + extrasSpan + main.width / 2;
+    group.add(main.group);
+
+    const placardLeft = left + extrasSpan + main.width + ART_PLACARD_GAP;
+    const placardCanvas = drawTextCard(placardEntries, theme, 380);
+    const placardScale = ART_PLACARD_WIDTH / placardCanvas.width;
+    const placard = wallSlab(placardCanvas, placardScale, 10, theme.card);
+    const placardHeight = placardCanvas.height * placardScale;
+    placard.position.set(placardLeft + ART_PLACARD_WIDTH / 2, ART_PLACARD_TOP - placardHeight / 2, 0);
+    group.add(placard);
+
+    return { group, width, top: Math.max(main.height / 2, ART_PLACARD_TOP), placard };
+}
+
+function buildTextPiece(entries, theme) {
+    const canvas = drawTextCard(entries, theme, 520, 1.7);
+    const scale = ART_FEATURED_WIDTH / canvas.width;
+    const group = wallSlab(canvas, scale, 16, theme.card);
+    return { group, width: ART_FEATURED_WIDTH, top: canvas.height * scale / 2, placard: null };
+}
+
+function artRowLength(groups) {
+    let length = 0;
+    groups.forEach((pieces, i) => {
+        length += pieces.reduce((sum, piece) => sum + piece.width, 0) + ART_PIECE_GAP * Math.max(0, pieces.length - 1);
+        if (i > 0) length += ART_SECTION_GAP;
+    });
+    return length;
 }
 
 function canvasPlane(canvas, metresPerPixel) {
@@ -195,9 +291,46 @@ function attachObject(el, object) {
     else el.addEventListener("loaded", () => el.setObject3D("mesh", object), { once: true });
 }
 
+function showArtDetails(details) {
+    const panel = document.getElementById("art-details");
+    if (!panel) return;
+    if (!details) {
+        panel.classList.remove("shown");
+        return;
+    }
+    panel.replaceChildren();
+    const add = (parent, tag, text, className) => {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        if (className) node.className = className;
+        parent.appendChild(node);
+        return node;
+    };
+    add(panel, "h3", details.title);
+    if (details.subtext) add(panel, "p", details.subtext, "sub");
+    let list = null;
+    for (const block of details.blocks) {
+        if (block.type === "heading") {
+            add(panel, "h4", block.text);
+            list = null;
+            continue;
+        }
+        list = add(panel, "ul", "");
+        for (const item of block.items) add(list, "li", item);
+    }
+    panel.classList.add("shown");
+}
+
+function galleryVisible(object) {
+    for (let node = object; node; node = node.parent) if (!node.visible) return false;
+    return true;
+}
+
 const WALL_LINK_METHODS = {
     initLinks: function () {
         this.links = [];
+        this.details = [];
+        this.openDetails = null;
         this.hovered = null;
         this.onClick = this.onClick.bind(this);
         document.addEventListener("click", this.onClick);
@@ -205,19 +338,57 @@ const WALL_LINK_METHODS = {
     removeLinks: function () {
         document.removeEventListener("click", this.onClick);
     },
-    linkUnderCrosshair: function () {
+    crosshairTarget: function () {
         const cursor = this.data.cursor;
         const raycaster = cursor && cursor.components.raycaster;
         if (!raycaster) return null;
-        const nearest = raycaster.intersections[0];
+        const nearest = raycaster.intersections.find((hit) => galleryVisible(hit.object));
         if (!nearest || nearest.distance > this.data.reach) return null;
-        let target = nearest.object;
-        while (target) {
-            const link = this.links.find((entry) => entry.el.object3D === target);
-            if (link) return link;
-            target = target.parent;
+        return nearest.object;
+    },
+    ownerOf: function (list, object) {
+        for (let target = object; target; target = target.parent) {
+            const entry = list.find((item) => (item.object || item.el.object3D) === target);
+            if (entry) return entry;
         }
         return null;
+    },
+    linkUnderCrosshair: function () {
+        const target = this.crosshairTarget();
+        return target ? this.ownerOf(this.links, target) : null;
+    },
+    hangPiece: function (rail, piece, x, href) {
+        if (href) href = { href, still: true };
+        const el = document.createElement("a-entity");
+        el.setAttribute("position", { x, y: 0, z: 0 });
+        attachObject(el, piece.group);
+        rail.appendChild(el);
+        if (href) this.links.push({ el, ...href });
+        if (piece.details && piece.placard) this.details.push({ object: piece.placard, details: piece.details });
+        return el;
+    },
+    hangRow: function (rail, groups, headingFor) {
+        let x = -artRowLength(groups) / 2;
+        groups.forEach((pieces, i) => {
+            if (i > 0) x += ART_SECTION_GAP;
+            const start = x;
+            pieces.forEach((piece, j) => {
+                if (j > 0) x += ART_PIECE_GAP;
+                this.hangPiece(rail, piece, x + piece.width / 2, piece.href);
+                x += piece.width;
+            });
+            const heading = headingFor(i);
+            if (heading) this.addHeading(rail, heading, (start + x) / 2, Math.max(0, ...pieces.map((piece) => piece.top)) + 0.15);
+        });
+    },
+    addHeading: function (rail, text, x, bottom) {
+        const canvas = drawGalleryText(text, 64, this.theme.text, "bold", this.theme.accent);
+        const scale = 0.2 / 64;
+        const el = document.createElement("a-entity");
+        el.setAttribute("position", { x, y: bottom + canvas.height * scale / 2, z: 0.002 });
+        attachObject(el, canvasPlane(canvas, scale));
+        rail.appendChild(el);
+        return el;
     },
     onClick: function (evt) {
         if (evt.button !== 0 || !document.pointerLockElement) return;
@@ -226,10 +397,16 @@ const WALL_LINK_METHODS = {
         window.open(link.href, "_blank", "noopener");
     },
     tickLinks: function () {
-        const link = this.linkUnderCrosshair();
+        const target = this.crosshairTarget();
+        const open = target ? this.ownerOf(this.details, target) : null;
+        if (open !== this.openDetails) {
+            this.openDetails = open;
+            showArtDetails(open ? open.details : null);
+        }
+        const link = target ? this.ownerOf(this.links, target) : null;
         if (link === this.hovered) return;
-        if (this.hovered) this.hovered.el.object3D.scale.set(1, 1, 1);
-        if (link) link.el.object3D.scale.set(1.04, 1.04, 1);
+        if (this.hovered && !this.hovered.still) this.hovered.el.object3D.scale.set(1, 1, 1);
+        if (link && !link.still) link.el.object3D.scale.set(1.04, 1.04, 1);
         this.hovered = link;
     }
 };
@@ -279,11 +456,7 @@ async function fetchMostRecentProject(user) {
 
 AFRAME.registerComponent("gallery-rail", {
     schema: {
-        section: { type: "string", default: "0" },
-        from: { type: "int", default: 0 },
-        count: { type: "int", default: 0 },
-        length: { type: "number", default: 0 },
-        spacing: { type: "number", default: 1.45 }
+        section: { type: "string", default: "" }
     }
 });
 
@@ -299,13 +472,28 @@ AFRAME.registerComponent("gallery-sign", {
     }
 });
 
+const PORTFOLIO_ROOM = {
+    southZ: 6.85,
+    sideX: 4.5,
+    minLength: 13.85,
+    wallThickness: 0.1,
+    aisleNear: 3.6,
+    aisleFar: 2.75,
+    cornerMargin: 0.4,
+    partitionFace: 0.11,
+    railInset: 0.02,
+    lightRowSpacing: 7,
+    lightX: 2.3
+};
+
 AFRAME.registerComponent("portfolio-gallery", {
     ...WALL_LINK_METHODS,
     schema: {
         source: { type: "string", default: "../portfolio/" },
         user: { type: "string", default: "mecaneer23" },
         cursor: { type: "selector", default: "#crosshair" },
-        reach: { type: "number", default: 3 }
+        reach: { type: "number", default: 3 },
+        walls: { type: "array", default: ["outer", "inner"] }
     },
     init: function () {
         this.theme = galleryTheme();
@@ -325,6 +513,18 @@ AFRAME.registerComponent("portfolio-gallery", {
         paint(".gallery-floor", this.theme.floor);
         paint(".gallery-ceiling", this.theme.ceiling);
     },
+    makePiece: async function (project) {
+        const images = await galleryImages(project.image ? [project.image] : []);
+        if (!images.length) return null;
+        const entries = [
+            { kind: "title", text: project.title },
+            { kind: "body", text: project.description, space: 6 },
+            { kind: "body", text: project.language, dot: project.language ? project.languageColour || "gray" : null, space: 6 }
+        ];
+        const piece = buildArtPiece(images, entries, this.theme);
+        piece.href = project.href;
+        return piece;
+    },
     build: async function () {
         const source = new URL(this.data.source, window.location.href).href;
         let portfolio;
@@ -333,18 +533,40 @@ AFRAME.registerComponent("portfolio-gallery", {
         } catch (error) {
             return;
         }
-        for (const rail of this.el.querySelectorAll("[gallery-rail]")) {
-            const config = rail.getAttribute("gallery-rail");
-            if (config.section === "featured") continue;
-            const section = portfolio.sections[Number(config.section)];
-            if (!section) continue;
-            const projects = section.projects.slice(config.from, config.from + config.count);
-            this.addHeading(rail, section.heading, 1.0);
-            this.hang(rail, projects, config);
-        }
-        const featuredRail = this.el.querySelector('[gallery-rail*="featured"]');
-        if (!featuredRail) return;
-        if (portfolio.more) this.addLink(featuredRail, portfolio.more, -0.85);
+        const runs = { outer: [[], []], inner: [[], []] };
+        await Promise.all(portfolio.sections.map(async (section, index) => {
+            section.pieces = (await Promise.all(section.projects.map((project) => this.makePiece(project)))).filter(Boolean);
+        }));
+        portfolio.sections.forEach((section, index) => {
+            if (!section.pieces.length) return;
+            const pair = runs[this.data.walls[index]] || runs.inner;
+            const half = Math.ceil(section.pieces.length / 2);
+            pair[0].push({ heading: section.heading, pieces: section.pieces.slice(0, half) });
+            if (section.pieces.length > half) pair[1].push({ heading: section.heading, pieces: section.pieces.slice(half) });
+        });
+        const runLength = (run) => artRowLength(run.map((group) => group.pieces));
+        const r = PORTFOLIO_ROOM;
+        const outerNeed = Math.max(runLength(runs.outer[0]), runLength(runs.outer[1])) + 2 * r.cornerMargin;
+        const innerNeed = Math.max(runLength(runs.inner[0]), runLength(runs.inner[1]));
+        const minPartition = r.minLength - r.aisleNear - r.aisleFar;
+        const partition = Math.max(minPartition, innerNeed + 2 * 0.3);
+        const length = Math.max(r.minLength, outerNeed, partition + r.aisleNear + r.aisleFar);
+        this.layout(length, length - r.aisleNear - r.aisleFar);
+        const north = r.southZ - length;
+        const centre = (north + r.southZ) / 2;
+        const partitionCentre = r.southZ - r.aisleNear - (length - r.aisleNear - r.aisleFar) / 2;
+        const rail = (x, z, rotation) => {
+            const el = document.createElement("a-entity");
+            el.setAttribute("position", { x, y: GALLERY_RAIL_Y, z });
+            el.setAttribute("rotation", { x: 0, y: rotation, z: 0 });
+            this.el.appendChild(el);
+            return el;
+        };
+        const hang = (el, run) => this.hangRow(el, run.map((group) => group.pieces), (i) => run[i].heading);
+        hang(rail(-r.sideX + r.railInset, centre, 90), runs.outer[0]);
+        hang(rail(r.sideX - r.railInset, centre, -90), runs.outer[1]);
+        hang(rail(-r.partitionFace, partitionCentre, -90), runs.inner[0]);
+        hang(rail(r.partitionFace, partitionCentre, 90), runs.inner[1]);
         let recent = null;
         try {
             recent = await fetchMostRecentProject(this.data.user);
@@ -352,35 +574,46 @@ AFRAME.registerComponent("portfolio-gallery", {
             recent = null;
         }
         if (!recent) return;
-        this.addHeading(featuredRail, "Most Recent Project", 1.0);
-        this.hang(featuredRail, [recent], { length: GALLERY_CARD_WIDTH, spacing: GALLERY_CARD_WIDTH });
+        const piece = buildTextPiece([
+            { kind: "title", text: recent.title },
+            { kind: "body", text: recent.description, space: 8 },
+            { kind: "body", text: recent.language, dot: recent.language ? recent.languageColour || "gray" : null, space: 8 }
+        ], this.theme);
+        piece.href = recent.href;
+        hang(rail(0, north + r.railInset, 0), [{ heading: "Most Recent Project", pieces: [piece] }]);
     },
-    hang: function (rail, projects, config) {
-        const spacing = Math.min(config.spacing, config.length / Math.max(1, projects.length));
-        projects.forEach(async (project, i) => {
-            const image = project.image ? await loadGalleryImage(project.image) : null;
-            const canvas = drawPortfolioCard(project, image, this.theme);
-            const el = document.createElement("a-entity");
-            el.setAttribute("position", { x: (i - (projects.length - 1) / 2) * spacing, y: 0, z: -0.015 });
-            attachObject(el, wallSlab(canvas, GALLERY_CARD_WIDTH / canvas.width, 39, this.theme.card));
-            rail.appendChild(el);
-            this.links.push({ el, href: project.href });
+    setBox: function (name, position, size) {
+        const el = this.el.querySelector(`[data-room-part="${name}"]`);
+        if (!el) return;
+        el.setAttribute("position", position);
+        for (const key of Object.keys(size)) el.setAttribute(key, size[key]);
+        const collider = el.components.collider;
+        if (collider) collider.stale = true;
+    },
+    layout: function (length, partition) {
+        const r = PORTFOLIO_ROOM, t = r.wallThickness;
+        const north = r.southZ - length;
+        const centre = (north + r.southZ) / 2;
+        const outer = length + 2 * t;
+        this.setBox("floor", { x: 0, y: -0.4, z: centre }, { depth: outer });
+        this.setBox("ceiling", { x: 0, y: 3.65, z: centre }, { depth: outer });
+        this.setBox("left", { x: -r.sideX - t / 2, y: 1.6, z: centre }, { width: outer });
+        this.setBox("right", { x: r.sideX + t / 2, y: 1.6, z: centre }, { width: outer });
+        this.setBox("far", { x: 0, y: 1.6, z: north - t / 2 }, {});
+        this.setBox("partition", { x: 0, y: 1.1, z: r.southZ - r.aisleNear - partition / 2 }, { depth: partition });
+        const rows = Math.max(1, Math.ceil(length / r.lightRowSpacing));
+        const lights = [...this.el.querySelectorAll(":scope > .ceiling-light")];
+        while (lights.length < rows * 2) {
+            const copy = lights[0].cloneNode(true);
+            this.el.appendChild(copy);
+            lights.push(copy);
+        }
+        lights.forEach((light, i) => {
+            const row = Math.floor(i / 2);
+            const z = north + (row + 0.5) * (length / rows);
+            light.setAttribute("position", { x: i % 2 === 0 ? -r.lightX : r.lightX, y: 3.6, z });
         });
-    },
-    addHeading: function (rail, text, height) {
-        const canvas = drawGalleryText(text, 64, this.theme.text, "bold");
-        const el = document.createElement("a-entity");
-        el.setAttribute("position", { x: 0, y: height, z: 0.002 });
-        attachObject(el, canvasPlane(canvas, 0.2 / 64));
-        rail.appendChild(el);
-    },
-    addLink: function (rail, link, height) {
-        const canvas = drawGalleryButton(link.text, 40, this.theme.card, this.theme.accent);
-        const el = document.createElement("a-entity");
-        el.setAttribute("position", { x: 0, y: height, z: -0.015 });
-        attachObject(el, wallSlab(canvas, 0.12 / 40, 24, this.theme.card));
-        rail.appendChild(el);
-        this.links.push({ el, href: link.href });
+        if (typeof requestShadowUpdate === "function") requestShadowUpdate(2);
     },
     tick: function () {
         this.tickLinks();
