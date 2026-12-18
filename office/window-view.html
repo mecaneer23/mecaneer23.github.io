@@ -54,7 +54,7 @@
         ];
         const FALLBACK = { lat: 40.758, lng: -73.9855 }; // used if geolocation is unavailable/denied
 
-        // ---- Sun position (low-precision solar ephemeris, good to ~1°) ----
+        // Get sun position (low-precision solar ephemeris, good to ~1°)
         const rad = Math.PI / 180;
         function sunPosition(date, lat, lng) {
             const d = date.getTime() / 86400000 - 10957.5; // days since J2000.0
@@ -65,7 +65,7 @@
             const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
             const dec = Math.asin(Math.sin(e) * Math.sin(L));
             const gmst = (18.697374558 + 24.06570982441908 * d) * 15; // degrees
-            let H = ((gmst + lng) * rad - ra) % (2 * Math.PI);           // hour angle
+            let H = ((gmst + lng) * rad - ra) % (2 * Math.PI);        // hour angle
             if (H > Math.PI) H -= 2 * Math.PI;
             if (H < -Math.PI) H += 2 * Math.PI;
             const phi = lat * rad;
@@ -77,12 +77,11 @@
         // Map the sun's elevation onto Mapbox Standard's light presets
         function lightPresetFor(date, lat, lng) {
             const { altitude, morning } = sunPosition(date, lat, lng);
-            if (altitude < -6) return 'night';           // past civil twilight
+            if (altitude < -6) return 'night'; // past civil twilight
             if (altitude < -0.833) return morning ? 'dawn' : 'dusk'; // civil twilight: between sunset and full dark
             return 'day';
         }
 
-        // ---- Map ----
         const map = new mapboxgl.Map({
             accessToken: 'pk.eyJ1IjoibWVjYW5lZXIyMyIsImEiOiJjbXg4MTBmeXcwNHNjMzBxM2cwa3ZwcGV2In0.FGfZfJAdZWoNgtD0xmONmA',
             container: 'map',
@@ -101,7 +100,7 @@
             zoom: 1,
             pitch: 0,
             maxPitch: 85,
-            interactive: false,       // it's a window, not a map
+            interactive: false,
             attributionControl: true,
             // Mapbox won't put the camera lower than its zoom limit allows: about 16 m up at the default of 22,
             // halving with each extra level. 26 lets it reach head height.
@@ -113,7 +112,7 @@
         let positioned = false;
         let eyeCamera = null; // where the street-level camera stands and faces, once found
         let lastPreset = null;
-        let styleReady = false; // isStyleLoaded() is false while tiles load, so track style.load ourselves
+        let styleReady = false; // isStyleLoaded() is false while tiles load, so track style.load separately
 
         function applyTimeOfDay() {
             const loc = here || FALLBACK;
@@ -122,7 +121,7 @@
             const computed = lightPresetFor(now, loc.lat, loc.lng);
             const preset = params.get('preset') || computed;
             if (styleReady) map.setConfigProperty('basemap', 'lightPreset', preset);
-            if (CAPTURE && positioned && preset !== lastPreset) sendStills(); // light changed: refresh the stills
+            if (CAPTURE && positioned && preset !== lastPreset) sendStills();
             lastPreset = preset;
             console.log(
                 `[window] ${now.toLocaleString()} (${Intl.DateTimeFormat().resolvedOptions().timeZone}) | ` +
@@ -133,14 +132,14 @@
             );
         }
 
-        const EYE_HEIGHT = Number(params.get('height')) || 1.7; // metres above the ground
-        // How far back from the street's centre line to stand: the building's front, on one side of the street
-        const SETBACK = Number(params.get('setback')) || 10; // metres
-        // Closer to the street's centre line than this, the user's side of it can't be told reliably
-        const SIDE_MIN_DISTANCE = 3; // metres
+        const EYE_HEIGHT = Number(params.get('height')) || 1.7; // meters above the ground
+        // How far back from the street's center line to stand: the building's front, on one side of the street
+        const SETBACK = Number(params.get('setback')) || 10; // meters
+        // Closer to the street's center line than this, the user's side of it can't be told reliably
+        const SIDE_MIN_DISTANCE = 3; // meters
         const STREET_CLASSES = ['street', 'street_limited', 'primary', 'secondary', 'tertiary', 'trunk', 'service'];
 
-        const MAX_SNAP_DISTANCE = 200; // metres
+        const MAX_SNAP_DISTANCE = 200; // meters
 
         // An invisible layer on the Streets tileset, so road geometry is loaded and can be read back
         function addRoadSource() {
@@ -165,19 +164,18 @@
 
         const angleDiff = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 
-        // A point `metres` from { lat, lng } towards compass bearing `bearing` (fine over short distances)
-        function offsetBy({ lat, lng }, bearing, metres) {
-            const metresPerDegree = 111320;
+        // A point `meters` from { lat, lng } towards compass bearing `bearing` (fine over short distances)
+        function offsetBy({ lat, lng }, bearing, meters) {
+            const metersPerDegree = 111320;
             return {
-                lat: lat + metres * Math.cos(bearing * rad) / metresPerDegree,
-                lng: lng + metres * Math.sin(bearing * rad) / (metresPerDegree * Math.cos(lat * rad))
+                lat: lat + meters * Math.cos(bearing * rad) / metersPerDegree,
+                lng: lng + meters * Math.sin(bearing * rad) / (metersPerDegree * Math.cos(lat * rad))
             };
         }
 
         // The user's position is usually inside a building, so step out onto the nearest street
         // and work out which way that street runs
         function nearestStreet(lat, lng) {
-            // Local flat projection in metres around the user — plenty accurate over a few hundred metres
             const mPerDegLat = 111320, mPerDegLng = 111320 * Math.cos(lat * rad);
             const toXY = ([x, y]) => [(x - lng) * mPerDegLng, (y - lat) * mPerDegLat];
 
@@ -256,7 +254,7 @@
         // Take each of CAPTURE_VIEWS once everything in it has rendered, and hand the set to the embedding page
         let capturing = false, captureAgain = false;
         async function sendStills() {
-            if (capturing) { captureAgain = true; return; } // e.g. the light changed mid-capture: go round again
+            if (capturing) { captureAgain = true; return; } // e.g. the light changed mid-capture: go around again
             capturing = true;
             do {
                 captureAgain = false;
@@ -342,7 +340,6 @@
             applyTimeOfDay();
         });
 
-        // Keep the light in sync with the real clock
         setInterval(applyTimeOfDay, 60 * 1000);
     </script>
 
