@@ -1,4 +1,4 @@
-const PARKOUR_COLOURS = ["#5b7fbf", "#e0a458", "#6aa87a", "#c46b6b", "#8e7cc3", "#4fa3a5"];
+const PARKOUR_COLORS = ["#5b7fbf", "#e0a458", "#6aa87a", "#c46b6b", "#8e7cc3", "#4fa3a5"];
 const PARKOUR_THICKNESS = 0.4;
 const PARKOUR_FACE_SHADES = [0.78, 0.78, 1.12, 0.55, 0.9, 0.9];
 
@@ -39,15 +39,15 @@ function pathCrosses(platform, path, margin) {
     return false;
 }
 
-function makePlatformMesh(platform, colour) {
+function makePlatformMesh(platform, color) {
     const geometry = new THREE.BoxGeometry(platform.width, PARKOUR_THICKNESS, platform.depth);
-    const colours = new Float32Array(geometry.attributes.position.count * 3);
+    const colors = new Float32Array(geometry.attributes.position.count * 3);
     const shade = new THREE.Color();
     for (let face = 0; face < 6; face++) {
-        shade.copy(colour).multiplyScalar(PARKOUR_FACE_SHADES[face]);
-        for (let v = face * 4; v < face * 4 + 4; v++) shade.toArray(colours, v * 3);
+        shade.copy(color).multiplyScalar(PARKOUR_FACE_SHADES[face]);
+        for (let v = face * 4; v < face * 4 + 4; v++) shade.toArray(colors, v * 3);
     }
-    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
 
@@ -167,7 +167,7 @@ AFRAME.registerComponent("parkour-course", {
         el.setAttribute("position", { x: platform.x, y: platform.top - PARKOUR_THICKNESS / 2, z: platform.z });
         el.setAttribute("collider", "");
         el.addEventListener("loaded", () => {
-            el.setObject3D("mesh", makePlatformMesh(platform, new THREE.Color(platform.colour)));
+            el.setObject3D("mesh", makePlatformMesh(platform, new THREE.Color(platform.color)));
             const blob = makeBlobShadow(platform);
             if (blob) el.setObject3D("blob", blob);
         }, { once: true });
@@ -181,15 +181,15 @@ AFRAME.registerComponent("parkour-course", {
         this.tip = { x: start.x, z: start.z, top: start.y, width: 1, depth: 1, index: 0 };
         this.platforms.push(this.tip);
         this.spin = this.random() < 0.5 ? 1 : -1;
-        this.theta = Math.atan2(start.x - this.centreX(), start.z - this.centreZ());
+        this.theta = Math.atan2(start.x - this.centerX(), start.z - this.centerZ());
         this.setCurrent(0);
         this.generateUntil(start.y + this.data.ahead);
         this.sync(start.y);
     },
-    centreX: function () {
+    centerX: function () {
         return (this.data.minX + this.data.maxX) / 2;
     },
-    centreZ: function () {
+    centerZ: function () {
         return (this.data.minZ + this.data.maxZ) / 2;
     },
     pickShape: function () {
@@ -221,8 +221,8 @@ AFRAME.registerComponent("parkour-course", {
         let theta = this.theta;
         for (let step = 0; step < 600; step++) {
             theta += this.spin * 0.02;
-            const x = Math.max(d.minX + shape.width / 2, Math.min(d.maxX - shape.width / 2, this.centreX() + Math.sin(theta) * d.spiral.x * scale));
-            const z = Math.max(d.minZ + shape.depth / 2, Math.min(d.maxZ - shape.depth / 2, this.centreZ() + Math.cos(theta) * d.spiral.y * scale));
+            const x = Math.max(d.minX + shape.width / 2, Math.min(d.maxX - shape.width / 2, this.centerX() + Math.sin(theta) * d.spiral.x * scale));
+            const z = Math.max(d.minZ + shape.depth / 2, Math.min(d.maxZ - shape.depth / 2, this.centerZ() + Math.cos(theta) * d.spiral.y * scale));
             const candidate = { x, z, top, width: shape.width, depth: shape.depth, theta };
             if (edgeGap(candidate, previous) >= gap) return candidate;
         }
@@ -257,7 +257,7 @@ AFRAME.registerComponent("parkour-course", {
         try {
             while (this.tip.top < top) {
                 const platform = this.nextPlatform();
-                platform.colour = PARKOUR_COLOURS[Math.floor(parkourRandom() * PARKOUR_COLOURS.length)];
+                platform.color = PARKOUR_COLORS[Math.floor(parkourRandom() * PARKOUR_COLORS.length)];
                 platform.el = null;
                 this.platforms.push(platform);
                 this.tip = platform;

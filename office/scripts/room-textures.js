@@ -40,22 +40,22 @@ function fraction(value) {
     return value - Math.floor(value);
 }
 
-function surfaceTexture(base, el, perMetreU, perMetreV, horizontal) {
+function surfaceTexture(base, el, perMeterU, perMeterV, horizontal) {
     const w = Number(el.getAttribute("width")) || 1;
     const h = Number(el.getAttribute("height")) || 1;
     const d = Number(el.getAttribute("depth")) || 1;
     el.object3D.updateWorldMatrix(true, false);
-    const centre = new THREE.Vector3().setFromMatrixPosition(el.object3D.matrixWorld);
+    const center = new THREE.Vector3().setFromMatrixPosition(el.object3D.matrixWorld);
     const tex = base.clone();
     tex.needsUpdate = true;
     if (horizontal) {
-        tex.repeat.set(w * perMetreU, d * perMetreV);
-        tex.offset.set(fraction((centre.x - w / 2) * perMetreU), fraction(-(centre.z + d / 2) * perMetreV));
+        tex.repeat.set(w * perMeterU, d * perMeterV);
+        tex.offset.set(fraction((center.x - w / 2) * perMeterU), fraction(-(center.z + d / 2) * perMeterV));
     } else {
         const axis = new THREE.Vector3(1, 0, 0).transformDirection(el.object3D.matrixWorld);
-        const along = centre.x * axis.x + centre.z * axis.z;
-        tex.repeat.set(w * perMetreU, h * perMetreV);
-        tex.offset.set(fraction((along - w / 2) * perMetreU), fraction((centre.y - h / 2) * perMetreV));
+        const along = center.x * axis.x + center.z * axis.z;
+        tex.repeat.set(w * perMeterU, h * perMeterV);
+        tex.offset.set(fraction((along - w / 2) * perMeterU), fraction((center.y - h / 2) * perMeterV));
     }
     return tex;
 }

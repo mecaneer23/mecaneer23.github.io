@@ -19,10 +19,10 @@ function explosionPuff() {
     return explosionPuffTexture;
 }
 
-function explosionSprite(colour, additive) {
+function explosionSprite(color, additive) {
     return new THREE.Sprite(new THREE.SpriteMaterial({
         map: explosionPuff(),
-        color: colour,
+        color,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -95,7 +95,7 @@ function shatterObject(root, cells) {
         }
         if (geometry !== mesh.geometry) geometry.dispose();
     });
-    const centre = box.getCenter(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
     const pieces = [];
     for (const bucket of buckets.values()) {
         const piece = new THREE.Group();
@@ -123,9 +123,9 @@ function shatterObject(root, cells) {
             piece.add(mesh);
         }
         piece.position.copy(middle);
-        pieces.push({ object: piece, radius: Math.max(0.02, bounds.getSize(a).length() / 2), offset: middle.clone().sub(centre) });
+        pieces.push({ object: piece, radius: Math.max(0.02, bounds.getSize(a).length() / 2), offset: middle.clone().sub(center) });
     }
-    return { pieces, centre, size };
+    return { pieces, center, size };
 }
 
 AFRAME.registerComponent("coffee-explosion", {
@@ -175,7 +175,7 @@ AFRAME.registerComponent("coffee-explosion", {
         mesh.rotation.copy(this.baseRotation);
         mesh.scale.copy(this.baseScale);
         const scene = this.el.sceneEl.object3D;
-        const { pieces, centre, size } = shatterObject(mesh, this.data.cells);
+        const { pieces, center, size } = shatterObject(mesh, this.data.cells);
         mesh.visible = false;
         const blast = Math.max(size.x, size.y, size.z);
         this.debris = pieces.map((piece) => {
@@ -195,12 +195,12 @@ AFRAME.registerComponent("coffee-explosion", {
         this.effects = [];
         const spread = (amount) => new THREE.Vector3((Math.random() - 0.5) * amount, (Math.random() - 0.3) * amount, (Math.random() - 0.5) * amount);
         const flash = explosionSprite("#fff4d6", true);
-        flash.position.copy(centre);
+        flash.position.copy(center);
         scene.add(flash);
         this.effects.push({ object: flash, kind: "fire", size: blast * 4, life: 220, delay: 0, peak: 1 });
         for (let i = 0; i < 16; i++) {
             const fire = explosionSprite(i % 3 === 0 ? "#ffb02e" : i % 3 === 1 ? "#ff6a10" : "#e8380a", false);
-            fire.position.copy(centre).add(spread(blast * 0.9));
+            fire.position.copy(center).add(spread(blast * 0.9));
             scene.add(fire);
             this.effects.push({
                 object: fire,
@@ -215,7 +215,7 @@ AFRAME.registerComponent("coffee-explosion", {
         for (let i = 0; i < 14; i++) {
             const shade = 0.12 + Math.random() * 0.14;
             const puff = explosionSprite(new THREE.Color(shade, shade, shade), false);
-            puff.position.copy(centre).add(spread(blast * 0.8));
+            puff.position.copy(center).add(spread(blast * 0.8));
             puff.material.rotation = Math.random() * Math.PI * 2;
             scene.add(puff);
             this.effects.push({

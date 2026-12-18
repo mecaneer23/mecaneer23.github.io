@@ -118,8 +118,8 @@ AFRAME.registerComponent("resume-room", {
     init: function () {
         this.theme = galleryTheme();
         this.initLinks();
-        const paint = (selector, colour) => {
-            for (const el of this.el.querySelectorAll(selector)) el.setAttribute("material", { color: colour, roughness: 1 });
+        const paint = (selector, color) => {
+            for (const el of this.el.querySelectorAll(selector)) el.setAttribute("material", { color, roughness: 1 });
         };
         paint(".gallery-wall", this.theme.background);
         paint(".gallery-floor", this.theme.floor);
@@ -267,9 +267,9 @@ AFRAME.registerComponent("resume-room", {
     buildSkills: function (rail, skills) {
         if (!skills) return;
         const canvas = drawSkills(skills.items, this.theme);
-        const metresPerPixel = 2.4 / canvas.width;
-        this.place(rail, wallSlab(canvas, metresPerPixel, 14, this.theme.card), 0, 0, null);
-        this.addHeading(rail, skills.heading, 0, canvas.height * metresPerPixel / 2 + 0.1);
+        const metersPerPixel = 2.4 / canvas.width;
+        this.place(rail, wallSlab(canvas, metersPerPixel, 14, this.theme.card), 0, 0, null);
+        this.addHeading(rail, skills.heading, 0, canvas.height * metersPerPixel / 2 + 0.1);
     },
     tick: function () {
         this.tickLinks();

@@ -1,10 +1,10 @@
 const PARKOUR_ART_FRAMES = [
-    { colour: "#1d1d1f", mat: null },
-    { colour: "#1d1d1f", mat: "#f4f1ea" },
-    { colour: "#b08d57", mat: "#f4f1ea" },
-    { colour: "#b08d57", mat: null },
-    { colour: "#f2f2f2", mat: null },
-    { colour: "#5a3b24", mat: "#ece6da" }
+    { color: "#1d1d1f", mat: null },
+    { color: "#1d1d1f", mat: "#f4f1ea" },
+    { color: "#b08d57", mat: "#f4f1ea" },
+    { color: "#b08d57", mat: null },
+    { color: "#f2f2f2", mat: null },
+    { color: "#5a3b24", mat: "#ece6da" }
 ];
 const PARKOUR_ART_SHAPES = [
     { width: 1.2, height: 0.9 },
@@ -16,16 +16,16 @@ const PARKOUR_ART_SHAPES = [
     { width: 0.7, height: 0.7 }
 ];
 
-function shadedBox(width, height, depth, colour) {
+function shadedBox(width, height, depth, color) {
     const geometry = new THREE.BoxGeometry(width, height, depth);
-    const colours = new Float32Array(geometry.attributes.position.count * 3);
-    const base = new THREE.Color(colour);
+    const colors = new Float32Array(geometry.attributes.position.count * 3);
+    const base = new THREE.Color(color);
     const shade = new THREE.Color();
     for (let face = 0; face < 6; face++) {
         shade.copy(base).multiplyScalar(PARKOUR_FACE_SHADES[face]);
-        for (let v = face * 4; v < face * 4 + 4; v++) shade.toArray(colours, v * 3);
+        for (let v = face * 4; v < face * 4 + 4; v++) shade.toArray(colors, v * 3);
     }
-    geometry.setAttribute("color", new THREE.BufferAttribute(colours, 3));
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true }));
 }
 
@@ -36,7 +36,7 @@ AFRAME.registerComponent("parkour-art", {
         firstHeight: { type: "number", default: 1.3 },
         ahead: { type: "number", default: 25 },
         behind: { type: "number", default: 15 },
-        pixelsPerMetre: { type: "number", default: 320 },
+        pixelsPerMeter: { type: "number", default: 320 },
         halfWidth: { type: "number", default: 5 },
         back: { type: "number", default: -10 },
         front: { type: "number", default: -0.05 },
@@ -101,7 +101,7 @@ AFRAME.registerComponent("parkour-art", {
         return pieces;
     },
     imageUrl: function (piece, imageWidth, imageHeight) {
-        const pixels = (metres) => Math.max(64, Math.min(900, Math.round(metres * this.data.pixelsPerMetre)));
+        const pixels = (meters) => Math.max(64, Math.min(900, Math.round(meters * this.data.pixelsPerMeter)));
         const url = `https://picsum.photos/seed/${piece.key}/${pixels(imageWidth)}/${pixels(imageHeight)}`;
         return piece.grayscale ? `${url}?grayscale` : url;
     },
@@ -114,7 +114,7 @@ AFRAME.registerComponent("parkour-art", {
         const imageHeight = piece.height - 2 * (frameWidth + matWidth);
 
         const group = new THREE.Group();
-        const frame = shadedBox(piece.width, piece.height, depth, piece.frame.colour);
+        const frame = shadedBox(piece.width, piece.height, depth, piece.frame.color);
         frame.position.z = depth / 2;
         group.add(frame);
         if (piece.frame.mat) {

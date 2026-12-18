@@ -8,8 +8,8 @@ const ROOF_STAIRS = {
     south: -6.04,
     parapet: 1.1,
     rampLead: 0.39,
-    stepColour: "#9ba0aa",
-    noseColour: "#6f747e"
+    stepColor: "#9ba0aa",
+    noseColor: "#6f747e"
 };
 
 let roofStairsTextures = null;
@@ -34,7 +34,7 @@ function roofStairsBox(parent, min, max, options = {}) {
     el.setAttribute("width", along ? size.z : size.x);
     el.setAttribute("height", size.y);
     el.setAttribute("depth", along ? size.x : size.z);
-    el.setAttribute("material", { color: options.colour || "#abafba", roughness: 1 });
+    el.setAttribute("material", { color: options.color || "#abafba", roughness: 1 });
     if (options.collider) el.setAttribute("collider", "");
     if (options.surface) {
         const paint = () => {
@@ -68,12 +68,12 @@ AFRAME.registerComponent("roof-stairs", {
         const tread = (s.end - s.start) / s.steps;
         const top = s.roof + s.parapet;
         const lane = { north: s.north, south: s.south };
-        roofStairsBox(this.el, { x: 1.0, y: -0.45, z: lane.north }, { x: s.start + 0.05, y: s.floor, z: lane.south }, { colour: "#0f0f0f", surface: "floor", collider: true });
+        roofStairsBox(this.el, { x: 1.0, y: -0.45, z: lane.north }, { x: s.start + 0.05, y: s.floor, z: lane.south }, { color: "#0f0f0f", surface: "floor", collider: true });
         for (let k = 1; k <= s.steps; k++) {
             const x0 = s.start + (k - 1) * tread;
             const height = s.floor + k * rise;
-            roofStairsBox(this.el, { x: x0, y: -0.4, z: lane.north }, { x: x0 + tread, y: height, z: lane.south }, { colour: s.stepColour });
-            roofStairsBox(this.el, { x: x0 - 0.015, y: height - 0.035, z: lane.north }, { x: x0 + 0.035, y: height + 0.003, z: lane.south }, { colour: s.noseColour });
+            roofStairsBox(this.el, { x: x0, y: -0.4, z: lane.north }, { x: x0 + tread, y: height, z: lane.south }, { color: s.stepColor });
+            roofStairsBox(this.el, { x: x0 - 0.015, y: height - 0.035, z: lane.north }, { x: x0 + 0.035, y: height + 0.003, z: lane.south }, { color: s.noseColor });
         }
         const rampEnd = s.end - s.rampLead;
         const rampStart = rampEnd - (s.end - s.start);
@@ -107,7 +107,7 @@ AFRAME.registerComponent("sliding-wall", {
         this.target = 0;
         this.from = 0;
         this.startedAt = 0;
-        this.doorCentre = new THREE.Vector3();
+        this.doorCenter = new THREE.Vector3();
         this.playerPosition = new THREE.Vector3();
         this.onClick = this.onClick.bind(this);
         document.addEventListener("click", this.onClick);
@@ -132,9 +132,9 @@ AFRAME.registerComponent("sliding-wall", {
         const player = this.data.player;
         if (!player) return false;
         player.object3D.getWorldPosition(this.playerPosition);
-        this.el.object3D.getWorldPosition(this.doorCentre);
+        this.el.object3D.getWorldPosition(this.doorCenter);
         const width = Number(this.el.getAttribute("width")) || 1;
-        return Math.abs(this.playerPosition.x - this.doorCentre.x) < 0.6 && Math.abs(this.playerPosition.z - this.doorCentre.z) < width / 2 + 0.45;
+        return Math.abs(this.playerPosition.x - this.doorCenter.x) < 0.6 && Math.abs(this.playerPosition.z - this.doorCenter.z) < width / 2 + 0.45;
     },
     onClick: function (evt) {
         if (!isAimedClick(evt) || !this.aimedAt()) return;

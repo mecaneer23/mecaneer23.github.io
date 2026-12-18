@@ -187,8 +187,8 @@ AFRAME.registerComponent("player-movement", {
         this.onGround = body.onGround;
         if (this.onGround) this.groundedAt = now;
         if (moving && intended > 1e-4) {
-            const travelled = Math.hypot(body.x - position.x, body.z - position.z);
-            if (travelled < intended * 0.6) this.walkTime *= Math.max(0, 1 - 6 * stepDt);
+            const traveled = Math.hypot(body.x - position.x, body.z - position.z);
+            if (traveled < intended * 0.6) this.walkTime *= Math.max(0, 1 - 6 * stepDt);
         }
         position.set(body.x, body.feet + d.feetBelowRig, body.z);
     },

@@ -28,12 +28,12 @@ function bezierPoints(p0, p1, p2, p3, steps = 16) {
     return points;
 }
 
-function arcPoints(centre, radius, fromDegrees, toDegrees, stepDegrees = 6) {
+function arcPoints(center, radius, fromDegrees, toDegrees, stepDegrees = 6) {
     const points = [];
     const steps = Math.max(1, Math.round(Math.abs(toDegrees - fromDegrees) / stepDegrees));
     for (let i = 0; i <= steps; i++) {
         const angle = (fromDegrees + (toDegrees - fromDegrees) * i / steps) * Math.PI / 180;
-        points.push({ x: centre.x + Math.cos(angle) * radius, y: centre.y + Math.sin(angle) * radius });
+        points.push({ x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius });
     }
     return points;
 }
@@ -74,15 +74,15 @@ AFRAME.registerComponent("accent-color", {
             const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
             const uv = child.geometry.attributes.uv;
             const colors = new Float32Array(uv.count * 3);
-            const colour = new THREE.Color();
+            const color = new THREE.Color();
             for (let i = 0; i < uv.count; i++) {
                 const x = Math.min(image.width - 1, Math.max(0, Math.floor(uv.getX(i) * image.width)));
                 const y = Math.min(image.height - 1, Math.max(0, Math.floor((1 - uv.getY(i)) * image.height)));
                 const o = (y * image.width + x) * 4;
                 const r = pixels[o], g = pixels[o + 1], b = pixels[o + 2];
-                if (Math.max(r, g, b) - Math.min(r, g, b) > 40) colour.copy(accent);
-                else colour.setRGB(r / 255, g / 255, b / 255).convertSRGBToLinear();
-                colour.toArray(colors, i * 3);
+                if (Math.max(r, g, b) - Math.min(r, g, b) > 40) color.copy(accent);
+                else color.setRGB(r / 255, g / 255, b / 255).convertSRGBToLinear();
+                color.toArray(colors, i * 3);
             }
             child.geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
             const material = child.material.clone();

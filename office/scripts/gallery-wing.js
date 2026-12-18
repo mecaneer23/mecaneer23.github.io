@@ -1,5 +1,5 @@
 const WING_DOOR = { width: 2, wall: 0.1 };
-const WING_TRIM_COLOUR = "#7a7e88";
+const WING_TRIM_COLOR = "#7a7e88";
 const WING_ROOM = {
     sideX: 4.5,
     minLength: 12,
@@ -14,14 +14,14 @@ const WING_ROOM = {
     lightX: 2.3,
     buildDistance: 16
 };
-function wingBox(parent, className, position, size, colour, collider = true) {
+function wingBox(parent, className, position, size, color, collider = true) {
     const el = document.createElement("a-box");
     if (className) el.className = className;
     el.setAttribute("position", position);
     el.setAttribute("width", size.width);
     el.setAttribute("height", size.height);
     el.setAttribute("depth", size.depth);
-    el.setAttribute("material", { color: colour, roughness: 1 });
+    el.setAttribute("material", { color, roughness: 1 });
     if (collider) el.setAttribute("collider", "");
     parent.appendChild(el);
     return el;
@@ -58,9 +58,9 @@ function wingDoorWall(parent, position, rotation, left, right, theme, sign) {
         trim.className = "door-trim";
         trim.setAttribute("position", { x: 0, y: -1.6, z });
         group.appendChild(trim);
-        wingBox(trim, "", { x: -1.04, y: 1.125, z: 0 }, { width: 0.08, height: 2.95, depth: 0.03 }, WING_TRIM_COLOUR, false);
-        wingBox(trim, "", { x: 1.04, y: 1.125, z: 0 }, { width: 0.08, height: 2.95, depth: 0.03 }, WING_TRIM_COLOUR, false);
-        wingBox(trim, "", { x: 0, y: 2.64, z: 0 }, { width: 2.16, height: 0.08, depth: 0.03 }, WING_TRIM_COLOUR, false);
+        wingBox(trim, "", { x: -1.04, y: 1.125, z: 0 }, { width: 0.08, height: 2.95, depth: 0.03 }, WING_TRIM_COLOR, false);
+        wingBox(trim, "", { x: 1.04, y: 1.125, z: 0 }, { width: 0.08, height: 2.95, depth: 0.03 }, WING_TRIM_COLOR, false);
+        wingBox(trim, "", { x: 0, y: 2.64, z: 0 }, { width: 2.16, height: 0.08, depth: 0.03 }, WING_TRIM_COLOR, false);
     }
     if (sign) {
         const label = document.createElement("a-entity");
@@ -253,15 +253,15 @@ AFRAME.registerComponent("gallery-room", {
         const { runs, partition, length } = splitWingRuns(pieces);
         const near = -wall / 2;
         const far = near - length;
-        const centre = (near + far) / 2;
+        const center = (near + far) / 2;
         const width = 2 * r.sideX;
-        wingBox(this.el, "gallery-floor", { x: 0, y: -0.4, z: centre - wall / 2 }, { width: width + 2 * wall, height: 0.1, depth: length + wall }, t.floor);
-        wingBox(this.el, "gallery-ceiling", { x: 0, y: 3.65, z: centre - wall / 2 }, { width: width + 2 * wall, height: 0.1, depth: length + wall }, t.ceiling);
-        wingBox(this.el, "gallery-wall", { x: -r.sideX - wall / 2, y: 1.6, z: centre }, { width: wall, height: 4, depth: length }, t.background);
-        wingBox(this.el, "gallery-wall", { x: r.sideX + wall / 2, y: 1.6, z: centre }, { width: wall, height: 4, depth: length }, t.background);
+        wingBox(this.el, "gallery-floor", { x: 0, y: -0.4, z: center - wall / 2 }, { width: width + 2 * wall, height: 0.1, depth: length + wall }, t.floor);
+        wingBox(this.el, "gallery-ceiling", { x: 0, y: 3.65, z: center - wall / 2 }, { width: width + 2 * wall, height: 0.1, depth: length + wall }, t.ceiling);
+        wingBox(this.el, "gallery-wall", { x: -r.sideX - wall / 2, y: 1.6, z: center }, { width: wall, height: 4, depth: length }, t.background);
+        wingBox(this.el, "gallery-wall", { x: r.sideX + wall / 2, y: 1.6, z: center }, { width: wall, height: 4, depth: length }, t.background);
         wingBox(this.el, "gallery-wall", { x: 0, y: 1.6, z: far - wall / 2 }, { width: width + 2 * wall, height: 4, depth: wall }, t.background);
-        const partitionCentre = near - r.aisleNear - partition / 2;
-        wingBox(this.el, "gallery-partition", { x: 0, y: 1.1, z: partitionCentre }, { width: 0.2, height: 2.9, depth: partition }, t.background);
+        const partitionCenter = near - r.aisleNear - partition / 2;
+        wingBox(this.el, "gallery-partition", { x: 0, y: 1.1, z: partitionCenter }, { width: 0.2, height: 2.9, depth: partition }, t.background);
         const rows = Math.max(1, Math.ceil(length / r.lightRowSpacing));
         for (let i = 0; i < rows; i++) {
             const z = near - (i + 0.5) * (length / rows);
@@ -276,10 +276,10 @@ AFRAME.registerComponent("gallery-room", {
             return el;
         };
         const hang = (el, run) => { if (run.length) this.hangRow(el, [run], () => null); };
-        hang(rail(-r.sideX + r.railInset, centre, 90), runs[0]);
-        hang(rail(-r.partitionFace, partitionCentre, -90), runs[1]);
-        hang(rail(r.partitionFace, partitionCentre, 90), runs[2]);
-        hang(rail(r.sideX - r.railInset, centre, -90), runs[3]);
+        hang(rail(-r.sideX + r.railInset, center, 90), runs[0]);
+        hang(rail(-r.partitionFace, partitionCenter, -90), runs[1]);
+        hang(rail(r.partitionFace, partitionCenter, 90), runs[2]);
+        hang(rail(r.sideX - r.railInset, center, -90), runs[3]);
         if (title) this.addHeading(rail(0, far + r.railInset, 0), title, 0, 0);
         if (typeof requestShadowUpdate === "function") requestShadowUpdate(2);
     },

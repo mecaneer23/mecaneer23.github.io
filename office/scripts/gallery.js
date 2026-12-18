@@ -7,7 +7,7 @@ const WALL_ITEM_DEPTH = 0.03;
 const GALLERY_RAIL_Y = 1.25;
 const GALLERY_FLOOR_OFFSET = -1.55;
 const GALLERY_FALLBACK_IMAGE = "VNB Low Poly Office Set V1.1.0/Textures/gearsNoBackground.png";
-const ART_FRAME = { colour: "#1d1d1f", mat: "#f4f1ea", border: 0.05, matWidth: 0.07, depth: 0.045 };
+const ART_FRAME = { color: "#1d1d1f", mat: "#f4f1ea", border: 0.05, matWidth: 0.07, depth: 0.045 };
 const ART_MAIN_BOX = { width: 1.3, height: 1.0 };
 const ART_EXTRA_WIDTH = 0.6;
 const ART_PLACARD_WIDTH = 0.38;
@@ -120,7 +120,7 @@ function loadGalleryImage(url) {
     });
 }
 
-function drawGalleryText(text, size, colour, weight, underline) {
+function drawGalleryText(text, size, color, weight, underline) {
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.font = `${weight} ${size}px ${GALLERY_FONT}`;
     const textWidth = Math.ceil(ctx.measureText(text).width);
@@ -129,7 +129,7 @@ function drawGalleryText(text, size, colour, weight, underline) {
     canvas.height = Math.ceil(size * 1.45);
     const draw = canvas.getContext("2d");
     draw.font = `${weight} ${size}px ${GALLERY_FONT}`;
-    draw.fillStyle = colour;
+    draw.fillStyle = color;
     draw.textBaseline = "middle";
     draw.fillText(text, 4, size * 0.65);
     if (underline) {
@@ -166,7 +166,7 @@ function drawTextCard(entries, theme, width, scale = 1) {
         y += (entry.space || 0) * scale;
         measure.font = font;
         wrapText(measure, entry.text, inner - indent).forEach((text, i) => {
-            ops.push({ font, text, x: pad + indent, y, colour: style.muted ? theme.gray : theme.text, dot: i === 0 ? entry.dot : null, size: line, radius: 8 * scale });
+            ops.push({ font, text, x: pad + indent, y, color: style.muted ? theme.gray : theme.text, dot: i === 0 ? entry.dot : null, size: line, radius: 8 * scale });
             y += line;
         });
     }
@@ -180,13 +180,13 @@ function drawTextCard(entries, theme, width, scale = 1) {
     ctx.textBaseline = "top";
     for (const op of ops) {
         ctx.font = op.font;
-        ctx.fillStyle = op.colour;
+        ctx.fillStyle = op.color;
         if (op.dot) {
             ctx.beginPath();
             ctx.arc(op.x - op.radius * 2, op.y + op.size * 0.4, op.radius, 0, Math.PI * 2);
             ctx.fillStyle = op.dot;
             ctx.fill();
-            ctx.fillStyle = op.colour;
+            ctx.fillStyle = op.color;
         }
         ctx.fillText(op.text, op.x, op.y);
     }
@@ -222,7 +222,7 @@ function framedPicture(image, box) {
     const innerHeight = size.height * scale;
     const width = innerWidth + 2 * (f.border + f.matWidth);
     const height = innerHeight + 2 * (f.border + f.matWidth);
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, f.depth), new THREE.MeshStandardMaterial({ color: f.colour, roughness: 0.6 }));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, f.depth), new THREE.MeshStandardMaterial({ color: f.color, roughness: 0.6 }));
     frame.position.z = f.depth / 2;
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * f.border, height - 2 * f.border), new THREE.MeshStandardMaterial({ color: f.mat, roughness: 1 }));
     mat.position.z = f.depth + 0.003;
@@ -298,11 +298,11 @@ function artRowLength(groups) {
     return length;
 }
 
-function canvasPlane(canvas, metresPerPixel) {
+function canvasPlane(canvas, metersPerPixel) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.anisotropy = 4;
     texture.encoding = THREE.sRGBEncoding;
-    const geometry = new THREE.PlaneGeometry(canvas.width * metresPerPixel, canvas.height * metresPerPixel);
+    const geometry = new THREE.PlaneGeometry(canvas.width * metersPerPixel, canvas.height * metersPerPixel);
     const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
     return new THREE.Mesh(geometry, material);
 }
@@ -324,18 +324,18 @@ function roundedShape(width, height, radius) {
     return shape;
 }
 
-function wallSlab(canvas, metresPerPixel, radiusPixels, colour) {
-    const width = canvas.width * metresPerPixel;
-    const height = canvas.height * metresPerPixel;
+function wallSlab(canvas, metersPerPixel, radiusPixels, color) {
+    const width = canvas.width * metersPerPixel;
+    const height = canvas.height * metersPerPixel;
     const body = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(roundedShape(width, height, radiusPixels * metresPerPixel), {
+        new THREE.ExtrudeGeometry(roundedShape(width, height, radiusPixels * metersPerPixel), {
             depth: WALL_ITEM_DEPTH,
             bevelEnabled: false,
             curveSegments: 6
         }),
-        [new THREE.MeshBasicMaterial({ visible: false }), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.9 })]
+        [new THREE.MeshBasicMaterial({ visible: false }), new THREE.MeshStandardMaterial({ color, roughness: 0.9 })]
     );
-    const face = canvasPlane(canvas, metresPerPixel);
+    const face = canvasPlane(canvas, metersPerPixel);
     face.position.z = WALL_ITEM_DEPTH;
     face.material.polygonOffset = true;
     face.material.polygonOffsetFactor = 0;
@@ -505,14 +505,14 @@ async function fetchMostRecentProject(user) {
     if (!response.ok || !Array.isArray(repos) || repos.length === 0) return null;
     repos.sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at));
     const repo = repos[0];
-    let languageColour = "gray";
+    let languageColor = "gray";
     try {
-        const colours = await (await fetch("https://raw.githubusercontent.com/ozh/github-colors/master/colors.json")).json();
-        if (colours[repo.language] && colours[repo.language].color) languageColour = colours[repo.language].color;
+        const colors = await (await fetch("https://raw.githubusercontent.com/ozh/github-colors/master/colors.json")).json();
+        if (colors[repo.language] && colors[repo.language].color) languageColor = colors[repo.language].color;
     } catch (error) {
-        languageColour = "gray";
+        languageColor = "gray";
     }
-    return { href: repo.html_url, title: repo.name, description: repo.description || "", language: repo.language, languageColour };
+    return { href: repo.html_url, title: repo.name, description: repo.description || "", language: repo.language, languageColor };
 }
 
 AFRAME.registerComponent("gallery-rail", {
@@ -566,8 +566,8 @@ AFRAME.registerComponent("portfolio-gallery", {
         this.removeLinks();
     },
     paintSurfaces: function () {
-        const paint = (selector, colour) => {
-            for (const el of this.el.querySelectorAll(selector)) el.setAttribute("material", { color: colour, roughness: 1 });
+        const paint = (selector, color) => {
+            for (const el of this.el.querySelectorAll(selector)) el.setAttribute("material", { color, roughness: 1 });
         };
         paint(".gallery-wall", this.theme.background);
         paint(".gallery-partition", this.theme.background);
@@ -580,7 +580,7 @@ AFRAME.registerComponent("portfolio-gallery", {
         const entries = [
             { kind: "title", text: project.title },
             { kind: "body", text: project.description, space: 6 },
-            { kind: "body", text: project.language, dot: project.language ? project.languageColour || "gray" : null, space: 6 }
+            { kind: "body", text: project.language, dot: project.language ? project.languageColor || "gray" : null, space: 6 }
         ];
         const piece = buildArtPiece(images, entries, this.theme);
         piece.href = project.href;
@@ -614,8 +614,8 @@ AFRAME.registerComponent("portfolio-gallery", {
         const length = Math.max(r.minLength, outerNeed, partition + r.aisleNear + r.aisleFar);
         this.layout(length, length - r.aisleNear - r.aisleFar);
         const north = r.southZ - length;
-        const centre = (north + r.southZ) / 2;
-        const partitionCentre = r.southZ - r.aisleNear - (length - r.aisleNear - r.aisleFar) / 2;
+        const center = (north + r.southZ) / 2;
+        const partitionCenter = r.southZ - r.aisleNear - (length - r.aisleNear - r.aisleFar) / 2;
         const rail = (x, z, rotation) => {
             const el = document.createElement("a-entity");
             el.setAttribute("position", { x, y: GALLERY_RAIL_Y, z });
@@ -624,10 +624,10 @@ AFRAME.registerComponent("portfolio-gallery", {
             return el;
         };
         const hang = (el, run) => this.hangRow(el, run.map((group) => group.pieces), (i) => run[i].heading);
-        hang(rail(-r.sideX + r.railInset, centre, 90), runs.outer[0]);
-        hang(rail(r.sideX - r.railInset, centre, -90), runs.outer[1]);
-        hang(rail(-r.partitionFace, partitionCentre, -90), runs.inner[0]);
-        hang(rail(r.partitionFace, partitionCentre, 90), runs.inner[1]);
+        hang(rail(-r.sideX + r.railInset, center, 90), runs.outer[0]);
+        hang(rail(r.sideX - r.railInset, center, -90), runs.outer[1]);
+        hang(rail(-r.partitionFace, partitionCenter, -90), runs.inner[0]);
+        hang(rail(r.partitionFace, partitionCenter, 90), runs.inner[1]);
         let recent = null;
         try {
             recent = await fetchMostRecentProject(this.data.user);
@@ -638,7 +638,7 @@ AFRAME.registerComponent("portfolio-gallery", {
         const piece = buildTextPiece([
             { kind: "title", text: recent.title },
             { kind: "body", text: recent.description, space: 8 },
-            { kind: "body", text: recent.language, dot: recent.language ? recent.languageColour || "gray" : null, space: 8 }
+            { kind: "body", text: recent.language, dot: recent.language ? recent.languageColor || "gray" : null, space: 8 }
         ], this.theme);
         piece.href = recent.href;
         hang(rail(0, north + r.railInset, 0), [{ heading: "Most Recent Project", pieces: [piece] }]);
@@ -654,12 +654,12 @@ AFRAME.registerComponent("portfolio-gallery", {
     layout: function (length, partition) {
         const r = PORTFOLIO_ROOM, t = r.wallThickness;
         const north = r.southZ - length;
-        const centre = (north + r.southZ) / 2;
+        const center = (north + r.southZ) / 2;
         const outer = length + 2 * t;
-        this.setBox("floor", { x: 0, y: -0.4, z: centre }, { depth: outer });
-        this.setBox("ceiling", { x: 0, y: 3.65, z: centre }, { depth: outer });
-        this.setBox("left", { x: -r.sideX - t / 2, y: 1.6, z: centre }, { width: outer });
-        this.setBox("right", { x: r.sideX + t / 2, y: 1.6, z: centre }, { width: outer });
+        this.setBox("floor", { x: 0, y: -0.4, z: center }, { depth: outer });
+        this.setBox("ceiling", { x: 0, y: 3.65, z: center }, { depth: outer });
+        this.setBox("left", { x: -r.sideX - t / 2, y: 1.6, z: center }, { width: outer });
+        this.setBox("right", { x: r.sideX + t / 2, y: 1.6, z: center }, { width: outer });
         this.setBox("far", { x: 0, y: 1.6, z: north - t / 2 }, {});
         this.setBox("partition", { x: 0, y: 1.1, z: r.southZ - r.aisleNear - partition / 2 }, { depth: partition });
         const rows = Math.max(1, Math.ceil(length / r.lightRowSpacing));
